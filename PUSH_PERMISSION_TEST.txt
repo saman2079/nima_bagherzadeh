@@ -1,0 +1,4 @@
+GitHub write-permission test
+
+Created on 2026-12-13 to verify that the connected GitHub integration can create a commit directly on master.
+This file is temporary and can be deleted after the test.
