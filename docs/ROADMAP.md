@@ -14,12 +14,14 @@ Phase 0 complete. Next: Phase 1.
 
 ## Phase 1 — Public site (mock data)
 
-- [ ] Home: cinematic hero (reel/poster), featured work, latest articles
-- [ ] About
-- [ ] Articles list + article page (typography, video series block)
-- [ ] Work/Showreel page
-- [ ] Video player component (provider-agnostic wrapper)
-- [ ] Header, footer, page transitions, 404
+- [x] Home: cinematic hero (reel/poster), featured work, latest articles
+- [x] About
+- [x] Articles list + article page (typography, video series block)
+- [x] Work/Showreel page
+- [x] Video player component (provider-agnostic wrapper)
+- [x] Header, footer, page transitions, 404
+
+Phase 1 complete (all data is mock, in `lib/mock-data.ts`; not built or tested yet). Next: Phase 2.
 
 ## Phase 2 — Data layer
 

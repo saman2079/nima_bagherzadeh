@@ -28,3 +28,12 @@ Background: deep navy with a subtle sunset-blue gradient. Soft, controlled shado
 - Big cinematic images and video posters, wide sections.
 - Animations: fine and slow (fade, slight translate, 300 to 600 ms). Respect `prefers-reduced-motion`.
 - Minimal: no extra decoration.
+
+## Components (phase 1)
+
+- `Poster`: gradient placeholder with 4 tones, used for covers/posters until real images exist. Accepts `image` to show a real one.
+- `Reveal`: fade + 16px rise on scroll, 600 ms, once. Disabled with reduced motion.
+- `VideoPlayer`: rounded card, 16:9, centered play button (accent on hover), duration chip at the bottom start corner.
+- Cards: `border-white/10`, `bg-card/60`, hover border `steel`, title turns `accent` on hover.
+- Primary button: pill, `bg-accent text-bg`. Secondary: pill, `border-white/20`.
+- Header: sticky, `bg-bg/70` with backdrop blur, active link in `accent`.

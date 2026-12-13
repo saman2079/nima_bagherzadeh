@@ -25,15 +25,29 @@ A personal website for **Nima Bagherzadeh**, who currently manages Instagram acc
 
 ```
 app/
-  layout.tsx        root layout (lang=fa, dir=rtl, Vazirmatn)
-  globals.css       design tokens (see docs/DESIGN.md)
-  (site)/           public pages (home placeholder for now)
-  admin/            admin panel (placeholder, built in phase 3)
-components/ui/      shared UI pieces
-lib/utils.ts        cn() helper (clsx + tailwind-merge)
-prisma/             schema + migrations (phase 2)
-.env.example        env vars needed per phase
+  layout.tsx            root layout (lang=fa, dir=rtl, Vazirmatn)
+  globals.css           design tokens (see docs/DESIGN.md)
+  not-found.tsx         404
+  (site)/               public site (Header + Footer layout)
+    page.tsx            home: hero, featured work, latest articles
+    articles/           list + [slug] detail (video series block)
+    work/               all videos
+    about/              about page (placeholder copy)
+  admin/                admin panel (placeholder, built in phase 3)
+components/
+  site/                 Header, Footer, Reveal (motion), Poster (gradient placeholder), PostCard
+  video/VideoPlayer.tsx provider-agnostic player wrapper (real embed in phase 4)
+lib/
+  utils.ts              cn() helper (clsx + tailwind-merge)
+  format.ts             Persian date and duration formatting
+  mock-data.ts          MOCK posts/videos, async getters (swap for Prisma in phase 2)
+prisma/                 schema + migrations (phase 2)
+.env.example            env vars needed per phase
 ```
+
+## Data access convention
+
+Pages call async getters from `lib/mock-data.ts` (`getPosts`, `getPost`, `getVideos`, `getVideosForPost`). Phase 2 replaces their bodies with Prisma queries and keeps the signatures, so pages do not change. Types `Post` and `Video` mirror the future Prisma models (`tone` is only for the gradient placeholder).
 
 ## Video strategy
 
