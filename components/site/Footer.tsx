@@ -1,0 +1,10 @@
+export function Footer() {
+  return (
+    <footer className="mt-24 border-t border-white/5 py-10">
+      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-6 text-sm text-muted md:flex-row">
+        <p>© {new Date().getFullYear().toLocaleString("fa-IR", { useGrouping: false })} نیما باقرزاده</p>
+        <p>فیلم‌ساز و فیلم‌بردار</p>
+      </div>
+    </footer>
+  );
+}
