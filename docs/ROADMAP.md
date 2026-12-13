@@ -1,0 +1,48 @@
+# Roadmap
+
+Status legend: [ ] todo, [~] in progress, [x] done
+
+## Phase 0 — Foundation
+
+- [x] Repo scaffolded (Next.js 16, Tailwind 4)
+- [x] Context docs (`CLAUDE.md`, `docs/`)
+- [x] Core packages installed
+- [x] Design tokens, Persian font (Vazirmatn), RTL root layout
+- [ ] Folder structure (`app/(site)`, `app/admin`, `components`, `lib`, `prisma`)
+
+## Phase 1 — Public site (mock data)
+
+- [ ] Home: cinematic hero (reel/poster), featured work, latest articles
+- [ ] About
+- [ ] Articles list + article page (typography, video series block)
+- [ ] Work/Showreel page
+- [ ] Video player component (provider-agnostic wrapper)
+- [ ] Header, footer, page transitions, 404
+
+## Phase 2 — Data layer
+
+- [ ] Prisma schema: `Post`, `Video`, `PostVideo` (ordered), `Media`, `Setting`
+- [ ] Postgres provisioned, first migration, seed
+- [ ] Replace mock data with DB queries, ISR + revalidation tags
+
+## Phase 3 — Admin panel
+
+- [ ] Admin login (single user, hashed password in env)
+- [ ] Route protection (proxy/middleware + server-side checks)
+- [ ] Article CRUD with Tiptap editor
+- [ ] Image upload (R2 or Blob)
+- [ ] Settings page
+
+## Phase 4 — Video pipeline
+
+- [ ] Choose provider (see open questions)
+- [ ] Direct browser upload with signed URL, processing status
+- [ ] Player with HLS, poster, captions later
+- [ ] Attach/reorder videos on an article; inline video block in editor
+
+## Phase 5 — Polish and launch
+
+- [ ] SEO: metadata, OG images, sitemap, RSS, JSON-LD
+- [ ] Performance and accessibility pass
+- [ ] Deploy on Vercel, domain, analytics
+- [ ] Optional: English version
