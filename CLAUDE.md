@@ -18,3 +18,5 @@ Full context lives in `docs/`:
 6. Language: site is Persian (RTL) first. UI copy in Persian, code, comments and docs in English. Talk to the owner in casual Persian.
 7. Use logical Tailwind properties (`ms-`, `pe-`, `start-`) because of RTL. Motion must be subtle and respect `prefers-reduced-motion`.
 8. Next.js here is a new version: read `node_modules/next/dist/docs/` before writing framework code (see AGENTS.md).
+9. **Cache Components is ON** (`cacheComponents: true` in `next.config.ts`). In Server Components never read unstable values during prerender (`new Date()`, `Date.now()`, `Math.random()`, `cookies()`, `headers()`) unless wrapped in `"use cache"` or a `<Suspense>` boundary. This broke the first Vercel deploy (Footer year).
+10. Deploy: Vercel project `nima-bagherzadeh` (team `saman2080`) auto-deploys `master`. When a deploy fails, read its build log with the Vercel MCP (`list_deployment_events`), fix, push, and check the new deployment. This does not count as running a build locally.

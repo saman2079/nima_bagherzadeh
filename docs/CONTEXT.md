@@ -49,6 +49,12 @@ prisma/                 schema + migrations (phase 2)
 
 Pages call async getters from `lib/mock-data.ts` (`getPosts`, `getPost`, `getVideos`, `getVideosForPost`). Phase 2 replaces their bodies with Prisma queries and keeps the signatures, so pages do not change. Types `Post` and `Video` mirror the future Prisma models (`tone` is only for the gradient placeholder).
 
+## Hosting and rendering notes
+
+- Vercel project `nima-bagherzadeh`, auto-deploys `master`. Env vars come from the Vercel Prisma Postgres integration: `DATABASE_URL`, `DATABASE_URL_POOLED`, `POSTGRES_URL`, `PRISMA_DATABASE_URL`.
+- Next.js config has `cacheComponents: true` and `partialPrefetching: true`. Server Components must not read unstable values (`new Date()`, `Date.now()`, `Math.random()`) while prerendering. The footer therefore has no year.
+- Prisma: using Prisma ORM 7 (`prisma@7`, `@prisma/client@7`, `@prisma/adapter-pg`, `pg`) because Prisma 8 (`latest`) is still a release candidate without `schema.prisma`/`migrate`.
+
 ## Video strategy
 
 Never host video files on the app server (Vercel body limits, no transcoding). Use a video platform that provides HLS adaptive streaming and posters, and upload **directly from the admin's browser** to the platform via signed upload URL.
