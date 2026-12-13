@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { PostCard } from "@/components/site/PostCard";
 import { Reveal } from "@/components/site/Reveal";
-import { getPosts } from "@/lib/mock-data";
+import { getPosts } from "@/lib/data";
 
 export const metadata: Metadata = {
   title: "مقالات",

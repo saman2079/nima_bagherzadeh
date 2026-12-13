@@ -3,11 +3,13 @@ import { notFound } from "next/navigation";
 import { Poster } from "@/components/site/Poster";
 import { VideoPlayer } from "@/components/video/VideoPlayer";
 import { formatDate } from "@/lib/format";
-import { getPost, getPosts, getVideosForPost } from "@/lib/mock-data";
+import { getPost, getPosts, getVideosForPost } from "@/lib/data";
 
 export async function generateStaticParams() {
   const posts = await getPosts();
-  return posts.map((p) => ({ slug: p.slug }));
+  // Cache Components needs at least one param to validate the route at build time.
+  // With an empty database we return a placeholder; the page then renders notFound().
+  return posts.length > 0 ? posts.map((p) => ({ slug: p.slug })) : [{ slug: "__placeholder" }];
 }
 
 export async function generateMetadata(props: PageProps<"/articles/[slug]">): Promise<Metadata> {

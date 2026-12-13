@@ -1,0 +1,26 @@
+// Shapes used by pages and components. They mirror the Prisma models (lib/data.ts maps rows to these).
+
+export type Video = {
+  id: string;
+  title: string;
+  description: string;
+  durationSec: number;
+  poster: string | null;
+  tone: number; // gradient placeholder variant while there is no poster
+  provider: string;
+  providerId: string;
+  embedUrl: string | null;
+};
+
+export type Post = {
+  slug: string;
+  title: string;
+  excerpt: string;
+  cover: string | null;
+  tone: number;
+  tags: string[];
+  publishedAt: string; // ISO string
+  readingMinutes: number;
+  body: string[]; // paragraphs (phase 3 moves to a Tiptap document)
+  videoIds: string[]; // ordered series
+};

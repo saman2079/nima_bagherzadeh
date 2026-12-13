@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Reveal } from "@/components/site/Reveal";
 import { VideoPlayer } from "@/components/video/VideoPlayer";
-import { getVideos } from "@/lib/mock-data";
+import { getVideos } from "@/lib/data";
 
 export const metadata: Metadata = {
   title: "کارها",

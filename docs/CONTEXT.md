@@ -25,6 +25,7 @@ A personal website for **Nima Bagherzadeh**, who currently manages Instagram acc
 
 ```
 app/
+  generated/            Prisma client (gitignored)
   layout.tsx            root layout (lang=fa, dir=rtl, Vazirmatn)
   globals.css           design tokens (see docs/DESIGN.md)
   not-found.tsx         404
@@ -40,14 +41,26 @@ components/
 lib/
   utils.ts              cn() helper (clsx + tailwind-merge)
   format.ts             Persian date and duration formatting
-  mock-data.ts          MOCK posts/videos, async getters (swap for Prisma in phase 2)
-prisma/                 schema + migrations (phase 2)
+  types.ts              Post / Video shapes used by the UI
+  db.ts                 lazy PrismaClient (pg adapter)
+  data.ts               cached DB getters (use cache + tags)
+  mock-data.ts          SAMPLE content for the seed script only
+prisma/                 schema.prisma, migrations/, seed.ts
+prisma.config.ts        Prisma CLI config (schema path, migrations, seed)
 .env.example            env vars needed per phase
 ```
 
 ## Data access convention
 
-Pages call async getters from `lib/mock-data.ts` (`getPosts`, `getPost`, `getVideos`, `getVideosForPost`). Phase 2 replaces their bodies with Prisma queries and keeps the signatures, so pages do not change. Types `Post` and `Video` mirror the future Prisma models (`tone` is only for the gradient placeholder).
+- Pages call async getters from `lib/data.ts` (`getPosts`, `getPost`, `getVideos`, `getVideosForPost`). They are `"use cache"` functions with `cacheLife("hours")` and tags (`posts`, `post:<slug>`, `videos`), required because Cache Components is on. After any admin change call `revalidateTag("posts", "max")` / `revalidateTag("videos", "max")` (two arguments, the one-argument form is deprecated).
+- `lib/types.ts` holds the `Post` / `Video` shapes the UI uses; `lib/data.ts` maps Prisma rows to them. `tone` is only for the gradient placeholder.
+- `lib/db.ts`: lazy singleton `PrismaClient` with `@prisma/adapter-pg`. Runtime uses `DATABASE_URL_POOLED`, falling back to `DATABASE_URL`. CLI/migrations use `DATABASE_URL` (`prisma.config.ts`).
+- `lib/mock-data.ts` now only holds SAMPLE content used by `prisma/seed.ts`.
+- Generated client lives in `app/generated/prisma` (gitignored, created by `postinstall: prisma generate`).
+- `build` script = `prisma migrate deploy && next build`, so every Vercel deploy applies pending migrations.
+- `generateStaticParams` for `/articles/[slug]` returns a placeholder slug when the DB is empty (Cache Components needs at least one param).
+- Post `body` is a JSON array of paragraphs for now; phase 3 changes it to a Tiptap document (Json column, no schema change).
+- Database: Prisma Postgres `prisma-postgres-coffee-sail` (created through the Vercel integration, us-east-1).
 
 ## Hosting and rendering notes
 

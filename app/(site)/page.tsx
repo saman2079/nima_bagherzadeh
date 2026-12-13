@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Reveal } from "@/components/site/Reveal";
 import { PostCard } from "@/components/site/PostCard";
 import { VideoPlayer } from "@/components/video/VideoPlayer";
-import { getPosts, getVideos } from "@/lib/mock-data";
+import { getPosts, getVideos } from "@/lib/data";
 
 export default async function HomePage() {
   const [posts, videos] = await Promise.all([getPosts(), getVideos()]);

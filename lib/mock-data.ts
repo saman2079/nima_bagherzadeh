@@ -1,34 +1,9 @@
-// MOCK DATA (phase 1). Replaced by Prisma queries in phase 2.
-// Keep the async getters: the DB version will keep the same signatures.
+// SAMPLE CONTENT. Only used by prisma/seed.ts to fill a fresh database for demos.
+// The site itself reads from the database through lib/data.ts.
 
-export type VideoProvider = "mock" | "bunny" | "cloudflare" | "mux" | "arvan";
+import type { Post, Video } from "@/lib/types";
 
-export type Video = {
-  id: string;
-  title: string;
-  description: string;
-  durationSec: number;
-  poster: string | null;
-  tone: number; // gradient placeholder variant while there is no poster
-  provider: VideoProvider;
-  providerId: string;
-  embedUrl: string | null;
-};
-
-export type Post = {
-  slug: string;
-  title: string;
-  excerpt: string;
-  cover: string | null;
-  tone: number;
-  tags: string[];
-  publishedAt: string;
-  readingMinutes: number;
-  body: string[];
-  videoIds: string[]; // ordered series
-};
-
-const videos: Video[] = [
+export const sampleVideos: Video[] = [
   {
     id: "v1",
     title: "ساعت آبی؛ فیلم کوتاه",
@@ -75,7 +50,7 @@ const videos: Video[] = [
   },
 ];
 
-const posts: Post[] = [
+export const samplePosts: Post[] = [
   {
     slug: "from-instagram-to-film",
     title: "از مدیریت اینستاگرام تا فیلم‌سازی",
@@ -123,21 +98,3 @@ const posts: Post[] = [
     videoIds: ["v4"],
   },
 ];
-
-export async function getPosts(): Promise<Post[]> {
-  return [...posts].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
-}
-
-export async function getPost(slug: string): Promise<Post | null> {
-  return posts.find((p) => p.slug === slug) ?? null;
-}
-
-export async function getVideos(): Promise<Video[]> {
-  return videos;
-}
-
-export async function getVideosForPost(post: Post): Promise<Video[]> {
-  return post.videoIds
-    .map((id) => videos.find((v) => v.id === id))
-    .filter((v): v is Video => Boolean(v));
-}

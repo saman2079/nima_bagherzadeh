@@ -25,9 +25,12 @@ Phase 1 complete (all data is mock, in `lib/mock-data.ts`; not built or tested y
 
 ## Phase 2 — Data layer
 
-- [ ] Prisma schema: `Post`, `Video`, `PostVideo` (ordered), `Media`, `Setting`
-- [ ] Postgres provisioned, first migration, seed
-- [ ] Replace mock data with DB queries, ISR + revalidation tags
+- [x] Prisma schema: `Post`, `Video`, `PostVideo` (ordered), `Setting` (`Media` comes with uploads in phase 3)
+- [x] Hand-written first migration `prisma/migrations/20261214000000_init` (Prisma CLI not available in the cloud session)
+- [x] `lib/db.ts` (lazy PrismaClient + pg adapter) and `lib/data.ts` (cached getters, tags `posts`/`videos`)
+- [x] Pages switched from mock data to the database
+- [~] Vercel build applies the migration (`prisma migrate deploy`), then seed demo content with `prisma/seed.ts` (or SQL) and redeploy
+- [ ] Phase 3 admin calls `revalidateTag("posts", "max")` after changes
 
 ## Phase 3 — Admin panel
 

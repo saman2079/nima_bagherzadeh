@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Poster } from "@/components/site/Poster";
 import { formatDate } from "@/lib/format";
-import type { Post } from "@/lib/mock-data";
+import type { Post } from "@/lib/types";
 
 export function PostCard({ post }: { post: Post }) {
   return (

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Play } from "lucide-react";
 import { Poster } from "@/components/site/Poster";
 import { formatDuration } from "@/lib/format";
-import type { Video } from "@/lib/mock-data";
+import type { Video } from "@/lib/types";
 
 // Provider-agnostic wrapper. Phase 4 plugs the real provider embed in here
 // (HLS player or iframe) using `video.provider` and `video.providerId`.
