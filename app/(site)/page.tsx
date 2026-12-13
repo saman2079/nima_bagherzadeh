@@ -50,6 +50,7 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {videos.length > 0 ? (
       <section className="mx-auto max-w-6xl px-6 py-20">
         <Reveal>
           <div className="flex items-end justify-between">
@@ -67,7 +68,9 @@ export default async function HomePage() {
           ))}
         </div>
       </section>
+      ) : null}
 
+      {posts.length > 0 ? (
       <section className="mx-auto max-w-6xl px-6 pb-8">
         <Reveal>
           <div className="flex items-end justify-between">
@@ -85,6 +88,7 @@ export default async function HomePage() {
           ))}
         </div>
       </section>
+      ) : null}
     </main>
   );
 }

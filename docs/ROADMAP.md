@@ -29,7 +29,8 @@ Phase 1 complete (all data is mock, in `lib/mock-data.ts`; not built or tested y
 - [x] Hand-written first migration `prisma/migrations/20261214000000_init` (Prisma CLI not available in the cloud session)
 - [x] `lib/db.ts` (lazy PrismaClient + pg adapter) and `lib/data.ts` (cached getters, tags `posts`/`videos`)
 - [x] Pages switched from mock data to the database
-- [~] Vercel build applies the migration (`prisma migrate deploy`), then seed demo content with `prisma/seed.ts` (or SQL) and redeploy
+- [x] Vercel build applies the migration (`prisma migrate deploy`); first deploy with the migration is READY
+- [ ] Optional: seed demo content (`npm run db:seed` with `DATABASE_URL` pulled via `vercel env pull`). Database is empty until then; pages show empty states
 - [ ] Phase 3 admin calls `revalidateTag("posts", "max")` after changes
 
 ## Phase 3 — Admin panel
