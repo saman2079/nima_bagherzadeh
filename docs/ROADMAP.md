@@ -21,7 +21,7 @@ Phase 0 complete. Next: Phase 1.
 - [x] Video player component (provider-agnostic wrapper)
 - [x] Header, footer, page transitions, 404
 
-Phase 1 complete (all data is mock, in `lib/mock-data.ts`; not built or tested yet). Next: Phase 2.
+Phase 1 complete.
 
 ## Phase 2 — Data layer
 
@@ -30,7 +30,7 @@ Phase 1 complete (all data is mock, in `lib/mock-data.ts`; not built or tested y
 - [x] `lib/db.ts` (lazy PrismaClient + pg adapter) and `lib/data.ts` (cached getters, tags `posts`/`videos`)
 - [x] Pages switched from mock data to the database
 - [x] Vercel build applies the migration (`prisma migrate deploy`); first deploy with the migration is READY
-- [ ] Optional: seed demo content (`npm run db:seed` with `DATABASE_URL` pulled via `vercel env pull`). Database is empty until then; pages show empty states
+- [x] Demo content seeded into the production database (3 articles, 4 videos, ordered links; videos use provider `mock`). Delete or edit them from the admin panel once it exists. `npm run db:seed` re-creates them.
 - [ ] Phase 3 admin calls `revalidateTag("posts", "max")` after changes
 
 ## Phase 3 — Admin panel

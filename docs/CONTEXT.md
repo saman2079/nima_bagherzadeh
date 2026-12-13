@@ -60,7 +60,8 @@ prisma.config.ts        Prisma CLI config (schema path, migrations, seed)
 - `build` script = `prisma migrate deploy && next build`, so every Vercel deploy applies pending migrations.
 - `generateStaticParams` for `/articles/[slug]` returns a placeholder slug when the DB is empty (Cache Components needs at least one param).
 - Post `body` is a JSON array of paragraphs for now; phase 3 changes it to a Tiptap document (Json column, no schema change).
-- Database: Prisma Postgres `prisma-postgres-coffee-sail` (created through the Vercel integration, us-east-1).
+- Database: Prisma Postgres `prisma-postgres-coffee-sail` (created through the Vercel integration, us-east-1). It currently holds DEMO content (ids `p1..p3`, `v1..v4`, video provider `mock`), not real content.
+- Cached pages only change after `revalidateTag` or a redeploy (`cacheLife("hours")`); after editing data by SQL, redeploy.
 
 ## Hosting and rendering notes
 
