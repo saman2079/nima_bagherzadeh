@@ -8,7 +8,9 @@ Status legend: [ ] todo, [~] in progress, [x] done
 - [x] Context docs (`CLAUDE.md`, `docs/`)
 - [x] Core packages installed
 - [x] Design tokens, Persian font (Vazirmatn), RTL root layout
-- [ ] Folder structure (`app/(site)`, `app/admin`, `components`, `lib`, `prisma`)
+- [x] Folder structure (`app/(site)`, `app/admin`, `components`, `lib`, `prisma`)
+
+Phase 0 complete. Next: Phase 1.
 
 ## Phase 1 — Public site (mock data)
 

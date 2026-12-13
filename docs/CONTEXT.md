@@ -21,6 +21,20 @@ A personal website for **Nima Bagherzadeh**, who currently manages Instagram acc
 - Validation: `zod`.
 - Motion: `motion` (subtle only).
 
+## Project structure
+
+```
+app/
+  layout.tsx        root layout (lang=fa, dir=rtl, Vazirmatn)
+  globals.css       design tokens (see docs/DESIGN.md)
+  (site)/           public pages (home placeholder for now)
+  admin/            admin panel (placeholder, built in phase 3)
+components/ui/      shared UI pieces
+lib/utils.ts        cn() helper (clsx + tailwind-merge)
+prisma/             schema + migrations (phase 2)
+.env.example        env vars needed per phase
+```
+
 ## Video strategy
 
 Never host video files on the app server (Vercel body limits, no transcoding). Use a video platform that provides HLS adaptive streaming and posters, and upload **directly from the admin's browser** to the platform via signed upload URL.
