@@ -36,3 +36,9 @@ export async function adminGetProfile() {
     instagram: typeof v.instagram === "string" ? v.instagram : "",
   };
 }
+
+export async function adminGetCinematic() {
+  const row = await getDb().setting.findUnique({ where: { key: "cinematic" } });
+  const v = (row?.value ?? {}) as { videoUrl?: unknown };
+  return { videoUrl: typeof v.videoUrl === "string" ? v.videoUrl : "" };
+}

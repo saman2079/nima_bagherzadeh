@@ -47,6 +47,11 @@ Stage 3b (todo):
 
 - [ ] Image upload for covers and inline images (Vercel Blob or R2; tell the owner before installing any package)
 
+## Cinematic layer (prototype, after phase 3)
+
+- [x] `components/site/CinematicLayer.tsx`: fixed raw-WebGL canvas behind the site; optional short looping video (admin Settings, `Setting` key `cinematic`) graded in a shader (blue-hour, grain, vignette, scroll/mouse parallax); shader-only animated fallback without video; nothing rendered on reduced motion, screens < 768px or no WebGL
+- [ ] Needs a real 10-20 s loop to judge; section transitions and poster fallback for mobile are todo
+
 ## Phase 4 — Video pipeline
 
 - [ ] Choose provider (see open questions)

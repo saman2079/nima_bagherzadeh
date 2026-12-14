@@ -96,3 +96,7 @@ Candidates: Bunny Stream, Cloudflare Stream, Mux. If the audience is mostly in I
 - Every admin page and Server Action calls `requireAdmin()` itself (proxy alone is not enough: Server Actions are POSTs to the page route).
 - Admin layout gates inside `<Suspense>` because `cookies()` is request-time data under Cache Components.
 - `lib/admin-data.ts` = uncached admin reads (drafts included). Video playback: provider `file` renders `<video>`, `embed` renders an iframe.
+
+## Cinematic layer
+
+`getCinematicVideoUrl()` (cached, tag `settings`) feeds `CinematicLayer` in `app/(site)/layout.tsx`. Admin sets the URL in Settings; stored in `Setting` key `cinematic`.

@@ -41,3 +41,7 @@ Background: deep navy with a subtle sunset-blue gradient. Soft, controlled shado
 ## Admin panel (phase 3)
 
 Reuses the site tokens: `bg-card/50` cards with `border-steel/30`, accent-gold primary buttons (`components/admin/ui.ts`), muted/haze text, no motion. Article typography lives in the `.rich` class in `app/globals.css` (shared by the public renderer and the editor).
+
+## Cinematic layer
+
+Fixed canvas (`-z-10`) behind all pages. Shader darkens the video to 50% over Midnight Navy, adds vignette and subtle grain (0.045). Disabled for `prefers-reduced-motion` and narrow screens. The video file must be hosted somewhere with CORS enabled (same-origin or `Access-Control-Allow-Origin`), otherwise the texture upload fails and the shader-only look is used.

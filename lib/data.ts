@@ -109,3 +109,13 @@ export async function getProfile(): Promise<Profile> {
     instagram: typeof v.instagram === "string" ? v.instagram : "",
   };
 }
+
+export async function getCinematicVideoUrl(): Promise<string | null> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("settings");
+
+  const row = await getDb().setting.findUnique({ where: { key: "cinematic" } });
+  const v = (row?.value ?? {}) as { videoUrl?: unknown };
+  return typeof v.videoUrl === "string" && v.videoUrl ? v.videoUrl : null;
+}

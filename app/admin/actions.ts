@@ -201,3 +201,20 @@ export async function saveProfile(_prev: FormState, formData: FormData): Promise
   updateTag("settings");
   return { ok: true };
 }
+
+const cinematicSchema = z.object({ videoUrl: optionalUrl });
+
+export async function saveCinematic(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireAdmin();
+  const parsed = cinematicSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: firstError(parsed.error) };
+
+  const value = { videoUrl: parsed.data.videoUrl ?? "" };
+  await getDb().setting.upsert({
+    where: { key: "cinematic" },
+    create: { key: "cinematic", value },
+    update: { value },
+  });
+  updateTag("settings");
+  return { ok: true };
+}
