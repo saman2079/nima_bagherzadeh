@@ -64,7 +64,7 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
       scene.background = new THREE.Color(0x03060b);
       scene.fog = new THREE.Fog(0x03060b, 8, 18);
       const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 60);
-      const baseFov = () => (mount.clientWidth / Math.max(1, mount.clientHeight) < 1 ? 82 : 58);
+      const baseFov = () => (mount.clientWidth / Math.max(1, mount.clientHeight) < 1 ? 70 : 58);
       const vp = seatPos(VIEWER_SEAT);
       const camHome = new THREE.Vector3(vp.x, vp.y + 1.25, vp.z + 0.1);
       camera.position.set(0, 2.4, 7.0); // intro: walk in from the door
@@ -178,7 +178,7 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
       for (let i = 0; i < DUST; i++) { dp[i * 3] = (Math.random() - 0.5) * 5; dp[i * 3 + 1] = Math.random() * 4.5; dp[i * 3 + 2] = -2.5 + Math.random() * 9; }
       dustGeo.setAttribute("position", new THREE.BufferAttribute(dp, 3));
       const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0xdfe8f5, size: 0.035, transparent: true, opacity: 0.55, depthWrite: false }));
-      scene.add(dust);
+      dust.visible = false; // the white specks looked bad; kept only as a hook
 
       // ---- people
       const loader = new GLTFLoader();
@@ -238,7 +238,7 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
         const rowsY = [1.152, 0.852, 0.552, 0.252, -0.048, -0.348];
         seatPts = [];
         for (let r = 0; r < 6; r++) for (let c = 0; c < 7; c++) seatPts.push({ x: cols[c], y: rowsY[r], z: rowsZ[r] });
-        viewerSeat = 2 * 7 + 3;
+        viewerSeat = 2 * 7 + 5;
         faceY = Math.PI;
         dustMinY = 0.6; dustMaxY = 3.4;
         const dpa = dustGeo.attributes.position.array as Float32Array;
@@ -256,9 +256,9 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
 
         // camera path: in through the door, down the right aisle, along the gap between rows, sit in row 3, seat 4
         const fy = (z: number) => 1.152 - 0.3529 * (z + 3.706);
-        const vz = rowsZ[2], vx = cols[3];
+        const vz = rowsZ[2], vx = cols[5];
         const pts = [
-          [1.7, 1.65, -4.4], [1.7, 1.65, -3.2], [1.7, 1.62, -2.3], [1.35, 1.55, vz - 0.42], [0.2, 1.42, vz - 0.42], [vx + 0.35, 1.3, vz - 0.4], [vx, 1.18, vz - 0.12],
+          [1.1, 1.45, -3.5], [1.1, 1.45, -2.9], [1.1, 1.42, vz - 0.42], [0.55, 1.3, vz - 0.42], [vx + 0.4, 1.12, vz - 0.4], [vx, 0.98, vz - 0.12],
         ].map(([x, h, z]) => new THREE.Vector3(x, fy(z) + h, z));
         path = new THREE.CatmullRomCurve3(pts, false, "centripetal");
         camHome.copy(pts[pts.length - 1]);
