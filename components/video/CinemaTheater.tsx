@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Maximize2 } from "lucide-react";
 import { Poster } from "@/components/site/Poster";
+import { Cinema3D, type Occupant } from "@/components/video/Cinema3D";
 import { formatDuration } from "@/lib/format";
 import type { Video } from "@/lib/types";
 
@@ -16,6 +17,8 @@ type Stage = "dark" | "curtains" | "playing";
 export function CinemaTheater({ video }: { video: Video }) {
   const [stage, setStage] = useState<Stage>("dark");
   const [reduced, setReduced] = useState(false);
+  const [use3d, setUse3d] = useState(false);
+  const [occupants, setOccupants] = useState<Occupant[]>([]);
   const rootRef = useRef<HTMLDivElement>(null);
   const dustRef = useRef<HTMLCanvasElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -23,6 +26,21 @@ export function CinemaTheater({ video }: { video: Video }) {
   useEffect(() => {
     const r = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     setReduced(r);
+    const webgl = (() => {
+      try {
+        const c = document.createElement("canvas");
+        return !!(c.getContext("webgl2") || c.getContext("webgl"));
+      } catch {
+        return false;
+      }
+    })();
+    const can3d = !r && webgl && (video.provider === "file" || video.provider === "mock");
+    setUse3d(can3d);
+    // ?demo=1 fills some seats with sample people (real visitors come with the presence phase)
+    if (can3d && new URLSearchParams(window.location.search).has("demo")) {
+      const colors = ["#d6a45d", "#7596b5", "#c0504d", "#5aa57b", "#9b7bd1", "#e8edf5"];
+      setOccupants([0, 2, 3, 6, 7, 9, 11, 13].map((seat, i) => ({ seat, color: colors[i % colors.length] })));
+    }
     if (r) {
       setStage("playing");
       return;
@@ -74,6 +92,8 @@ export function CinemaTheater({ video }: { video: Video }) {
       window.removeEventListener("resize", resize);
     };
   }, [reduced]);
+
+  if (use3d) return <Cinema3D video={video} occupants={occupants} />;
 
   const open = stage !== "dark";
   const lit = stage === "playing";

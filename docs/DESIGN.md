@@ -49,3 +49,7 @@ Fixed canvas (`-z-10`) behind all pages. Shader darkens the video to 50% over Mi
 ## Cinema hall
 
 Full-viewport black room, curtains #3a0f14/#5a1820, projector beam from Haze/Accent, screen glow rgba(117,150,181,.35). Intro ~3s, skipped for reduced motion.
+
+## 3D hall
+
+Dark blue walls (#16263a), maroon seats (#6a1c26), curtains #3a0f14; all colour in the room comes from the film (average screen colour -> two point lights + a ceiling light). Intro walk-in 4s.

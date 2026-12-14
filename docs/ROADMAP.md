@@ -70,3 +70,9 @@ Stage 3b (todo):
 
 - [x] `/watch/[id]`: clicking any video card enters a cinema hall (`components/video/CinemaTheater.tsx`): lights fade, curtains open, projector beam + dust, glowing screen, seat silhouettes. Reduced motion skips the intro.
 - [ ] Ambilight from the film frame, sound-reactive extras, series navigation (next episode), upload (needs storage decision: Vercel Blob proposed)
+
+## Cinema hall 3D (phased)
+
+- [x] Phase A: `components/video/Cinema3D.tsx` (three.js, lazy): small 3x5-seat hall, video/demo picture on the screen, picture colours sampled every ~90ms to drive point lights (reflection on room, seats and people), projector beam + dust, walk-in intro, mouse look-around, procedural cute figures, optional `public/models/hall.glb` and `person.glb` (see `public/models/README.md`). Used for providers `file` and `mock`; `embed` videos, reduced motion and no-WebGL keep the 2D theater. `?demo=1` fills sample seats.
+- [ ] Phase B: real presence. Visitors watching the same video take seats (heartbeat table in Postgres, polling ~5s, hand-written migration), figures appear/disappear live, colour chosen per visitor.
+- [ ] Phase C: polish with real GLB models, sound, ambilight on the seats' faces, mobile controls (touch look-around)

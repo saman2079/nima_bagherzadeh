@@ -104,3 +104,7 @@ Candidates: Bunny Stream, Cloudflare Stream, Mux. If the audience is mostly in I
 ## Video pages
 
 Video cards link to `/watch/<id>` (cinema hall). `getVideo(id)` is a cached getter (tag `videos`). Provider `file` plays in a `<video>`, `embed` in an iframe.
+
+## 3D cinema
+
+Dependencies: `three` + `@types/three` (installed via the npm sandbox, owner-approved). `CinemaTheater` picks `Cinema3D` when WebGL is available, no reduced motion and provider is `file`/`mock`. GLB hooks: `/models/hall.glb` (nodes `Screen`), `/models/person.glb`.
