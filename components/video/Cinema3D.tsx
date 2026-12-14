@@ -33,6 +33,7 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
   const [playing, setPlaying] = useState(true);
   const [muted, setMuted] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [loadPct, setLoadPct] = useState<number | null>(null);
   const isFile = video.provider === "file" && !!video.embedUrl;
 
   useEffect(() => {
@@ -82,11 +83,6 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
         v.preload = "auto";
         videoElRef.current = v;
         v.addEventListener("timeupdate", () => setProgress(v.duration ? v.currentTime / v.duration : 0));
-        v.play().then(() => setPlaying(true)).catch(() => {
-          v.muted = true;
-          setMuted(true);
-          v.play().catch(() => setPlaying(false));
-        });
         source = v;
       } else {
         const c = document.createElement("canvas");
@@ -137,7 +133,7 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
       mk(new THREE.BoxGeometry(0.5, 0.18, 0.05), new THREE.MeshBasicMaterial({ color: 0x35d07f }), -W / 2 + 0.4, 3.4, ZC + D / 2 - 0.1);
 
       // ---- seats
-      const seatPts = Array.from({ length: SEAT_COUNT }, (_, i) => { const q = seatPos(i); return { x: q.x, y: q.y + 0.4, z: q.z }; });
+      let seatPts = Array.from({ length: SEAT_COUNT }, (_, i) => { const q = seatPos(i); return { x: q.x, y: q.y + 0.4, z: q.z }; });
       const seats: import("three").Object3D[] = [];
       for (let i = 0; i < SEAT_COUNT; i++) {
         const p = seatPos(i);
@@ -176,6 +172,7 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
       beam.scale.set(1, 1, 0.7);
       scene.add(beam);
       const DUST = 220;
+      let dustMinY = 0, dustMaxY = 4.5;
       const dustGeo = new THREE.BufferGeometry();
       const dp = new Float32Array(DUST * 3);
       for (let i = 0; i < DUST; i++) { dp[i * 3] = (Math.random() - 0.5) * 5; dp[i * 3 + 1] = Math.random() * 4.5; dp[i * 3 + 2] = -2.5 + Math.random() * 9; }
@@ -185,37 +182,86 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
 
       // ---- people
       const loader = new GLTFLoader();
-      const tryLoad = (url: string) =>
-        fetch(url, { method: "HEAD" }).then((r) => (r.ok ? loader.loadAsync(url) : null)).catch(() => null);
+      const tryLoad = (url: string, onProgress?: (pct: number) => void) =>
+        fetch(url, { method: "HEAD" })
+          .then((r) => (r.ok ? loader.loadAsync(url, (e) => e.total && onProgress?.(Math.round((e.loaded / e.total) * 100))) : null))
+          .catch(() => null);
       const personModel = await tryLoad("/models/person.glb");
       if (disposed) { renderer.dispose(); return; }
-      const hallModel = await tryLoad("/models/hall.glb");
+      const hallModel = await tryLoad("/models/hall.glb", (pct) => setLoadPct(pct));
+      setLoadPct(null);
       if (disposed) { renderer.dispose(); return; }
+      // Layout of /models/hall.glb (cinema interior, mm units, node scale 0.001). Shifted so the screen centre is at x=0.
+      let hallMode = false;
+      let viewerSeat = VIEWER_SEAT;
+      let faceY = 0; // figures face -z in the procedural hall, +z in the GLB hall
+      let path: import("three").CatmullRomCurve3 | null = null;
+      let houseBase = 0;
+      const houseLights: import("three").Light[] = [];
+      const ambient = scene.children.find((c) => (c as unknown as { isAmbientLight?: boolean }).isAmbientLight) as import("three").AmbientLight | undefined;
+      const hemi = scene.children.find((c) => (c as unknown as { isHemisphereLight?: boolean }).isHemisphereLight) as import("three").HemisphereLight | undefined;
       if (hallModel) {
+        hallMode = true;
         room.visible = false;
+        beam.visible = false;
+        const OX = 69.472, OZ = 26.5;
+        hallModel.scene.position.set(OX, 0, OZ);
         scene.add(hallModel.scene);
-        hallModel.scene.updateMatrixWorld(true);
-        let glbScreen: import("three").Mesh | null = null;
         hallModel.scene.traverse((o) => {
-          if (!glbScreen && (o as import("three").Mesh).isMesh && /screen/i.test(o.name)) glbScreen = o as import("three").Mesh;
-          const m = /^seat[_-]?(\d+)$/i.exec(o.name);
-          if (m && Number(m[1]) < SEAT_COUNT) {
-            const w = o.getWorldPosition(new THREE.Vector3());
-            seatPts[Number(m[1])] = { x: w.x, y: w.y, z: w.z };
+          const mesh = o as import("three").Mesh;
+          if (!mesh.isMesh) return;
+          const ms = (Array.isArray(mesh.material) ? mesh.material : [mesh.material]) as import("three").MeshStandardMaterial[];
+          for (const mm of ms) {
+            if (mm.color && !(mm as { _lifted?: boolean })._lifted) {
+              mm.color.multiplyScalar(2.6);
+              mm.roughness = Math.max(mm.roughness ?? 0.7, 0.6);
+              mm.metalness = Math.min(mm.metalness ?? 0, 0.15);
+              (mm as { _lifted?: boolean })._lifted = true;
+            }
           }
-          if (/^(viewer|eye|camera)$/i.test(o.name)) {
-            const w = o.getWorldPosition(new THREE.Vector3());
-            camHome.copy(w);
-          }
+          if (/^wall_screen/.test(mesh.parent?.name ?? "")) mesh.visible = false; // we draw our own picture plane
         });
-        const gs = glbScreen as import("three").Mesh | null;
-        if (gs) {
-          tex.flipY = false; // glTF UVs start at the top-left
-          tex.needsUpdate = true;
-          gs.material = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
-          const c = new THREE.Box3().setFromObject(gs).getCenter(new THREE.Vector3());
-          look.copy(c);
+
+        // picture plane in front of the screen box (16:9 contained in 4.07 x 1.85 m)
+        const sh = 1.85, sw = sh * 16 / 9;
+        const pic = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+        pic.position.set(0, 1.7916, -22.463 + OZ - 0.004);
+        pic.rotation.y = Math.PI; // faces -z, towards the seats
+        scene.add(pic);
+        look.set(0, 1.79, -22.463 + OZ);
+        const black = new THREE.Mesh(new THREE.PlaneGeometry(4.07, 1.85), new THREE.MeshBasicMaterial({ color: 0x000000 }));
+        black.position.set(0, 1.7916, -22.463 + OZ - 0.003); black.rotation.y = Math.PI; scene.add(black);
+
+        // seats: 6 rows (back to front) x 7 columns
+        const cols = [-71826, -71358, -70917, -70476, -70035, -69594, -69153].map((v) => v / 1000 + OX);
+        const rowsZ = [-30206, -29356, -28506, -27656, -26806, -25956].map((v) => v / 1000 + OZ);
+        const rowsY = [1.152, 0.852, 0.552, 0.252, -0.048, -0.348];
+        seatPts = [];
+        for (let r = 0; r < 6; r++) for (let c = 0; c < 7; c++) seatPts.push({ x: cols[c], y: rowsY[r], z: rowsZ[r] });
+        viewerSeat = 2 * 7 + 3;
+        faceY = Math.PI;
+        dustMinY = 0.6; dustMaxY = 3.4;
+        const dpa = dustGeo.attributes.position.array as Float32Array;
+        for (let i = 0; i < DUST; i++) { dpa[i * 3] = -2.4 + Math.random() * 5; dpa[i * 3 + 1] = dustMinY + Math.random() * (dustMaxY - dustMinY); dpa[i * 3 + 2] = -4.5 + Math.random() * 8.5; }
+
+        // lights: fill + house lights that dim when the film starts
+        if (ambient) ambient.intensity = 1.5;
+        if (hemi) hemi.intensity = 1.2;
+        houseBase = 1;
+        for (const z of [-3.2, -0.6, 2.0]) {
+          const l = new THREE.PointLight(0xffd9a8, 14, 9, 1.5); l.position.set(0, 3.1, z); scene.add(l); houseLights.push(l);
         }
+        lightL.position.set(-1.35, 1.8, -22.463 + OZ - 0.6); lightR.position.set(1.35, 1.8, -22.463 + OZ - 0.6); lightMid.position.set(0, 2.6, 0.5);
+        scene.fog = new THREE.Fog(0x03060b, 9, 22);
+
+        // camera path: in through the door, down the right aisle, along the gap between rows, sit in row 3, seat 4
+        const fy = (z: number) => 1.152 - 0.3529 * (z + 3.706);
+        const vz = rowsZ[2], vx = cols[3];
+        const pts = [
+          [1.7, 1.65, -4.4], [1.7, 1.65, -3.2], [1.7, 1.62, -2.3], [1.35, 1.55, vz - 0.42], [0.2, 1.42, vz - 0.42], [vx + 0.35, 1.3, vz - 0.4], [vx, 1.18, vz - 0.12],
+        ].map(([x, h, z]) => new THREE.Vector3(x, fy(z) + h, z));
+        path = new THREE.CatmullRomCurve3(pts, false, "centripetal");
+        camHome.copy(pts[pts.length - 1]);
       }
 
       const skin = [0xf1c9a5, 0xd9a07a, 0xb97c58, 0x8d5a3b];
@@ -237,7 +283,7 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
       };
       const figures = new Map<number, import("three").Object3D>();
       const sync = () => {
-        const want = new Map(occRef.current.filter((o) => o.seat !== VIEWER_SEAT && o.seat >= 0 && o.seat < SEAT_COUNT).map((o) => [o.seat, o]));
+        const want = new Map(occRef.current.filter((o) => o.seat !== viewerSeat && o.seat >= 0 && o.seat < seatPts.length).map((o) => [o.seat, o]));
         for (const [s, f] of figures) if (!want.has(s)) { scene.remove(f); figures.delete(s); }
         for (const [s, o] of want) {
           if (figures.has(s)) continue;
@@ -286,6 +332,7 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
       window.addEventListener("pointermove", onMove);
 
       const t0 = performance.now();
+      let started = false;
       let raf = 0;
       const ease = (x: number) => 1 - Math.pow(1 - x, 3);
       const frame = () => {
@@ -293,10 +340,39 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
         const now = performance.now(), t = (now - t0) / 1000;
 
         // intro walk to the seat (4s), then gentle look-around
-        const k = ease(Math.min(1, t / 4));
-        camera.position.lerpVectors(new THREE.Vector3(0, 2.4, 7.0), camHome, k);
         m.x += (m.tx - m.x) * 0.04; m.y += (m.ty - m.y) * 0.04;
-        camera.lookAt(look.x + m.x * 2.2, look.y - m.y * 0.9, look.z);
+        if (path) {
+          const INTRO = 10;
+          const u = Math.min(1, t / INTRO);
+          const e = u * u * (3 - 2 * u); // ease in-out
+          path.getPoint(e, camera.position);
+          const walking = Math.max(0, 1 - e * 1.4);
+          camera.position.y += Math.sin(t * 7.5) * 0.012 * walking;
+          const ahead = camera.position.clone().add(new THREE.Vector3(0, -0.15, 3));
+          const turn = Math.min(1, Math.max(0, (e - 0.2) / 0.55));
+          const aim = ahead.lerp(look, turn * turn * (3 - 2 * turn));
+          const free = Math.min(1, Math.max(0, (u - 0.85) / 0.15));
+          camera.lookAt(aim.x + m.x * 1.6 * free, aim.y - m.y * 0.7 * free, aim.z);
+          // house lights fade while we sit down, the film starts
+          const house = 1 - Math.min(1, Math.max(0, (e - 0.7) / 0.3));
+          for (const l of houseLights) l.intensity = 14 * house * houseBase;
+          if (ambient) ambient.intensity = 0.45 + 1.05 * house;
+          if (hemi) hemi.intensity = 0.4 + 0.8 * house;
+          if (!started && t > INTRO * 0.85) {
+            started = true;
+            const v = videoElRef.current;
+            if (v) v.play().then(() => setPlaying(true)).catch(() => { v.muted = true; setMuted(true); v.play().catch(() => setPlaying(false)); });
+          }
+        } else {
+          const k = ease(Math.min(1, t / 4));
+          camera.position.lerpVectors(new THREE.Vector3(0, 2.4, 7.0), camHome, k);
+          camera.lookAt(look.x + m.x * 2.2, look.y - m.y * 0.9, look.z);
+          if (!started && t > 3) {
+            started = true;
+            const v = videoElRef.current;
+            if (v) v.play().then(() => setPlaying(true)).catch(() => { v.muted = true; setMuted(true); v.play().catch(() => setPlaying(false)); });
+          }
+        }
 
         if (drawDemo) { drawDemo(t); tex.needsUpdate = true; }
         if (now - lastSample > 90 && sampleOk) {
@@ -313,7 +389,7 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
         const arr = dustGeo.attributes.position.array as Float32Array;
         for (let i = 0; i < DUST; i++) {
           arr[i * 3 + 1] += 0.0016; arr[i * 3] += Math.sin(t * 0.4 + i) * 0.0006;
-          if (arr[i * 3 + 1] > 4.5) arr[i * 3 + 1] = 0;
+          if (arr[i * 3 + 1] > dustMaxY) arr[i * 3 + 1] = dustMinY;
         }
         dustGeo.attributes.position.needsUpdate = true;
 
@@ -322,7 +398,7 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
           const age = (now - (f.userData.born as number)) / 500;
           f.scale.setScalar(Math.min(1, 0.01 + ease(Math.min(1, age))));
           f.rotation.z = Math.sin(t * 0.8 + s) * 0.03;
-          f.rotation.y = Math.sin(t * 0.3 + s * 2.1) * 0.12;
+          f.rotation.y = faceY + Math.sin(t * 0.3 + s * 2.1) * 0.12;
           const head = f.userData.head as import("three").Object3D | undefined;
           if (head) head.position.y = 1.05 + Math.sin(t * 1.3 + s) * 0.008;
         }
@@ -376,6 +452,12 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
   return (
     <div ref={rootRef} className="fixed inset-0 z-50 overflow-hidden bg-black text-text">
       <div ref={mountRef} className="absolute inset-0" />
+      {loadPct !== null ? (
+        <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-black/70 text-sm text-muted">
+          <p>در حال آماده‌سازی سالن…</p>
+          <p dir="ltr" className="text-accent">{loadPct}%</p>
+        </div>
+      ) : null}
       <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between p-4">
         <Link href="/work" className="flex items-center gap-2 rounded-full bg-bg/60 px-4 py-2 text-sm backdrop-blur transition hover:text-accent">
           <ArrowRight size={16} /> خروج از سالن

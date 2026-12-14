@@ -78,3 +78,5 @@ Stage 3b (todo):
 - [ ] Phase C: polish with real GLB models, sound, ambilight on the seats' faces, mobile controls (touch look-around)
 
 - [x] Phase A fixes: screen z-fighting (checker pattern) fixed, much brighter fill/sconce/stair lighting, portrait-phone field of view, GLB hook by node names (`Screen`, `Seat_n`, `Viewer`, see `public/models/README.md`). Procedural hall is still box-based; a real modeled `hall.glb` is the way to a truly premium look.
+
+- [x] Real hall: `public/models/hall.glb` (owner supplied, 6 rows x 7 seats) wired in: camera walks in through the door, down the aisle, sits in row 3, house lights fade, video starts, screen colours light the room. Todo: compress the 15 MB model, tune light levels on a real phone.

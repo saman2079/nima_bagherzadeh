@@ -108,3 +108,5 @@ Video cards link to `/watch/<id>` (cinema hall). `getVideo(id)` is a cached gett
 ## 3D cinema
 
 Dependencies: `three` + `@types/three` (installed via the npm sandbox, owner-approved). `CinemaTheater` picks `Cinema3D` when WebGL is available, no reduced motion and provider is `file`/`mock`. GLB hooks: `/models/hall.glb` (nodes `Screen`), `/models/person.glb`.
+
+The 3D hall loads `public/models/hall.glb` (15 MB, owner supplied). Its layout (screen plane, seat grid, camera path) is hard-coded in `Cinema3D.tsx` (`hallMode` block). Viewer seat index = 17 (row 3, seat 4); other seats 0..41 are for the presence phase.
