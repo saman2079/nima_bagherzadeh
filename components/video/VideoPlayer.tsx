@@ -14,7 +14,9 @@ export function VideoPlayer({ video }: { video: Video }) {
   return (
     <div className="overflow-hidden rounded-2xl border border-white/10 bg-card shadow-[0_20px_60px_-30px_rgba(0,0,0,0.8)]">
       <div className="relative aspect-video">
-        {playing && video.embedUrl ? (
+        {playing && video.embedUrl && video.provider === "file" ? (
+          <video src={video.embedUrl} controls autoPlay playsInline className="absolute inset-0 h-full w-full bg-black" />
+        ) : playing && video.embedUrl ? (
           <iframe
             src={video.embedUrl}
             title={video.title}

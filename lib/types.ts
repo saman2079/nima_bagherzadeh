@@ -1,4 +1,5 @@
 // Shapes used by pages and components. They mirror the Prisma models (lib/data.ts maps rows to these).
+import type { RichDoc } from "@/lib/richtext";
 
 export type Video = {
   id: string;
@@ -21,6 +22,6 @@ export type Post = {
   tags: string[];
   publishedAt: string; // ISO string
   readingMinutes: number;
-  body: string[]; // paragraphs (phase 3 moves to a Tiptap document)
+  body: RichDoc; // Tiptap JSON document
   videoIds: string[]; // ordered series
 };

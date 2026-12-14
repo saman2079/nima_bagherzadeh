@@ -1,0 +1,203 @@
+"use server";
+
+import { randomBytes } from "node:crypto";
+import { updateTag } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import type { Prisma } from "@/app/generated/prisma/client";
+import { endSession, requireAdmin } from "@/lib/auth";
+import { getDb } from "@/lib/db";
+import { docSchema, readingMinutes, safeUrl } from "@/lib/richtext";
+
+export type FormState = { error?: string; ok?: boolean };
+
+const optionalUrl = z
+  .string()
+  .trim()
+  .transform((v, ctx) => {
+    if (v === "") return null;
+    const ok = safeUrl(v);
+    if (!ok) ctx.addIssue({ code: "custom", message: "آدرس معتبر نیست (باید با https:// شروع شود)." });
+    return ok;
+  });
+
+function isUniqueError(e: unknown): boolean {
+  return typeof e === "object" && e !== null && (e as { code?: string }).code === "P2002";
+}
+
+function firstError(e: z.ZodError): string {
+  return e.issues[0]?.message ?? "ورودی‌ها معتبر نیستند.";
+}
+
+export async function logout() {
+  await endSession();
+  redirect("/admin/login");
+}
+
+// ---------- posts ----------
+
+const postSchema = z.object({
+  id: z.string().optional(),
+  title: z.string().trim().min(1, "عنوان لازم است.").max(200),
+  slug: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "نامک فقط حروف انگلیسی کوچک، عدد و خط تیره می‌پذیرد."),
+  excerpt: z.string().trim().max(400).default(""),
+  coverUrl: optionalUrl,
+  tags: z.string().default(""),
+  tone: z.coerce.number().int().min(0).max(5).default(0),
+  status: z.enum(["DRAFT", "PUBLISHED"]),
+  body: z.string(),
+  videoIds: z.string().default("[]"),
+});
+
+export async function savePost(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireAdmin();
+
+  const parsed = postSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: firstError(parsed.error) };
+  const d = parsed.data;
+
+  let doc;
+  let videoIds: string[];
+  try {
+    doc = docSchema.parse(JSON.parse(d.body));
+    videoIds = z.array(z.string()).parse(JSON.parse(d.videoIds));
+  } catch {
+    return { error: "محتوای مقاله یا لیست ویدیوها معتبر نیست." };
+  }
+  const body = { type: "doc" as const, content: doc.content };
+  const tags = d.tags.split(/[,،]/).map((t) => t.trim()).filter(Boolean).slice(0, 12);
+  const db = getDb();
+
+  try {
+    const existing = d.id ? await db.post.findUnique({ where: { id: d.id } }) : null;
+    if (d.id && !existing) return { error: "مقاله پیدا نشد." };
+
+    const data = {
+      slug: d.slug,
+      title: d.title,
+      excerpt: d.excerpt,
+      coverUrl: d.coverUrl,
+      tone: d.tone,
+      tags,
+      body: body as unknown as Prisma.InputJsonValue,
+      readingMinutes: readingMinutes(body),
+      status: d.status,
+      publishedAt: d.status === "PUBLISHED" ? (existing?.publishedAt ?? new Date()) : (existing?.publishedAt ?? null),
+    };
+    const links = videoIds.map((videoId, position) => ({ videoId, position }));
+
+    if (existing) {
+      await db.post.update({
+        where: { id: existing.id },
+        data: { ...data, videos: { deleteMany: {}, create: links } },
+      });
+      updateTag(`post:${existing.slug}`);
+    } else {
+      await db.post.create({ data: { ...data, videos: { create: links } } });
+    }
+    updateTag("posts");
+    updateTag(`post:${d.slug}`);
+    updateTag("videos");
+  } catch (e) {
+    if (isUniqueError(e)) return { error: "این نامک قبلاً استفاده شده است." };
+    console.error("savePost failed", e);
+    return { error: "ذخیره نشد. دوباره تلاش کن." };
+  }
+  redirect("/admin/posts");
+}
+
+export async function deletePost(formData: FormData) {
+  await requireAdmin();
+  const id = String(formData.get("id") ?? "");
+  const post = await getDb().post.findUnique({ where: { id } });
+  if (post) {
+    await getDb().post.delete({ where: { id } });
+    updateTag("posts");
+    updateTag(`post:${post.slug}`);
+  }
+  redirect("/admin/posts");
+}
+
+// ---------- videos ----------
+
+const videoSchema = z.object({
+  id: z.string().optional(),
+  title: z.string().trim().min(1, "عنوان لازم است.").max(200),
+  description: z.string().trim().max(1000).default(""),
+  minutes: z.coerce.number().int().min(0).max(600).default(0),
+  seconds: z.coerce.number().int().min(0).max(59).default(0),
+  provider: z.enum(["mock", "file", "embed"]),
+  embedUrl: optionalUrl,
+  posterUrl: optionalUrl,
+  tone: z.coerce.number().int().min(0).max(5).default(0),
+  isPublished: z.string().optional(),
+});
+
+export async function saveVideo(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireAdmin();
+
+  const parsed = videoSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: firstError(parsed.error) };
+  const d = parsed.data;
+  if (d.provider !== "mock" && !d.embedUrl) return { error: "برای این نوع ویدیو آدرس لازم است." };
+
+  const data = {
+    title: d.title,
+    description: d.description,
+    durationSec: d.minutes * 60 + d.seconds,
+    provider: d.provider,
+    embedUrl: d.embedUrl,
+    posterUrl: d.posterUrl,
+    tone: d.tone,
+    isPublished: d.isPublished === "on",
+  };
+
+  try {
+    if (d.id) {
+      await getDb().video.update({ where: { id: d.id }, data });
+    } else {
+      await getDb().video.create({ data: { ...data, providerId: `${d.provider}-${randomBytes(4).toString("hex")}` } });
+    }
+  } catch (e) {
+    console.error("saveVideo failed", e);
+    return { error: "ذخیره نشد. دوباره تلاش کن." };
+  }
+  updateTag("videos");
+  updateTag("posts");
+  redirect("/admin/videos");
+}
+
+export async function deleteVideo(formData: FormData) {
+  await requireAdmin();
+  const id = String(formData.get("id") ?? "");
+  await getDb().video.deleteMany({ where: { id } });
+  updateTag("videos");
+  updateTag("posts");
+  redirect("/admin/videos");
+}
+
+// ---------- settings ----------
+
+const profileSchema = z.object({
+  bio: z.string().trim().max(5000).default(""),
+  instagram: optionalUrl,
+});
+
+export async function saveProfile(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireAdmin();
+  const parsed = profileSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: firstError(parsed.error) };
+
+  const value = { bio: parsed.data.bio, instagram: parsed.data.instagram ?? "" };
+  await getDb().setting.upsert({
+    where: { key: "profile" },
+    create: { key: "profile", value },
+    update: { value },
+  });
+  updateTag("settings");
+  return { ok: true };
+}

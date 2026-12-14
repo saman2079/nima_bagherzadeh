@@ -3,6 +3,8 @@
 
 import type { Post, Video } from "@/lib/types";
 
+type SamplePost = Omit<Post, "body"> & { body: string[] };
+
 export const sampleVideos: Video[] = [
   {
     id: "v1",
@@ -50,7 +52,7 @@ export const sampleVideos: Video[] = [
   },
 ];
 
-export const samplePosts: Post[] = [
+export const samplePosts: SamplePost[] = [
   {
     slug: "from-instagram-to-film",
     title: "از مدیریت اینستاگرام تا فیلم‌سازی",

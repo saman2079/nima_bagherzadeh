@@ -1,13 +1,11 @@
 import { cacheLife, cacheTag } from "next/cache";
-import { z } from "zod";
 import type { Prisma } from "@/app/generated/prisma/client";
 import { getDb } from "@/lib/db";
+import { normalizeBody } from "@/lib/richtext";
 import type { Post, Video } from "@/lib/types";
 
 // Cache Components is on: every getter is a `use cache` function with an explicit lifetime and tags.
-// The admin panel (phase 3) calls revalidateTag("posts", "max") / revalidateTag("videos", "max") after changes.
-
-const paragraphs = z.array(z.string());
+// The admin panel calls updateTag("posts" | "videos" | `post:<slug>`) after changes.
 
 const postInclude = {
   videos: { orderBy: { position: "asc" }, select: { videoId: true } },
@@ -17,7 +15,6 @@ type PostRow = Prisma.PostGetPayload<{ include: typeof postInclude }>;
 type VideoRow = Prisma.VideoGetPayload<object>;
 
 function toPost(row: PostRow): Post {
-  const parsed = paragraphs.safeParse(row.body);
   return {
     slug: row.slug,
     title: row.title,
@@ -27,7 +24,7 @@ function toPost(row: PostRow): Post {
     tags: row.tags,
     publishedAt: (row.publishedAt ?? row.createdAt).toISOString(),
     readingMinutes: row.readingMinutes,
-    body: parsed.success ? parsed.data : [],
+    body: normalizeBody(row.body),
     videoIds: row.videos.map((v) => v.videoId),
   };
 }
@@ -96,4 +93,19 @@ export async function getVideosForPost(post: Post): Promise<Video[]> {
     .map((id) => rows.find((r) => r.id === id))
     .filter((r): r is VideoRow => Boolean(r))
     .map(toVideo);
+}
+
+export type Profile = { bio: string; instagram: string };
+
+export async function getProfile(): Promise<Profile> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("settings");
+
+  const row = await getDb().setting.findUnique({ where: { key: "profile" } });
+  const v = (row?.value ?? {}) as Partial<Profile>;
+  return {
+    bio: typeof v.bio === "string" ? v.bio : "",
+    instagram: typeof v.instagram === "string" ? v.instagram : "",
+  };
 }

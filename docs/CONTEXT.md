@@ -16,7 +16,7 @@ A personal website for **Nima Bagherzadeh**, who currently manages Instagram acc
 - Next.js (App Router) full-stack. No separate backend. Admin panel lives at `/admin` in the same app.
 - TypeScript, Tailwind CSS 4.
 - Postgres + Prisma (hosting provider TBD, Prisma Postgres or Neon).
-- Single-admin auth: `jose` (JWT cookie) + `bcryptjs`. No public sign-up.
+- Single-admin auth: `jose` (JWT cookie) + password hashing with `node:crypto` scrypt (`lib/password.ts`; `bcryptjs` is installed but unused). No public sign-up.
 - Rich text editor: Tiptap (RTL), content stored as JSON, rendered server-side with `@tiptap/html`.
 - Validation: `zod`.
 - Motion: `motion` (subtle only).
@@ -34,7 +34,7 @@ app/
     articles/           list + [slug] detail (video series block)
     work/               all videos
     about/              about page (placeholder copy)
-  admin/                admin panel (placeholder, built in phase 3)
+  admin/                admin panel: (auth)/login, (panel)/ posts, videos, settings; actions.ts holds all Server Actions
 components/
   site/                 Header, Footer, Reveal (motion), Poster (gradient placeholder), PostCard
   video/VideoPlayer.tsx provider-agnostic player wrapper (real embed in phase 4)
@@ -52,14 +52,14 @@ prisma.config.ts        Prisma CLI config (schema path, migrations, seed)
 
 ## Data access convention
 
-- Pages call async getters from `lib/data.ts` (`getPosts`, `getPost`, `getVideos`, `getVideosForPost`). They are `"use cache"` functions with `cacheLife("hours")` and tags (`posts`, `post:<slug>`, `videos`), required because Cache Components is on. After any admin change call `revalidateTag("posts", "max")` / `revalidateTag("videos", "max")` (two arguments, the one-argument form is deprecated).
+- Pages call async getters from `lib/data.ts` (`getPosts`, `getPost`, `getVideos`, `getVideosForPost`). They are `"use cache"` functions with `cacheLife("hours")` and tags (`posts`, `post:<slug>`, `videos`), required because Cache Components is on. Admin Server Actions call `updateTag("posts" | "videos" | "settings" | "post:<slug>")` for immediate refresh (`revalidateTag` needs a 2nd argument in this Next version).
 - `lib/types.ts` holds the `Post` / `Video` shapes the UI uses; `lib/data.ts` maps Prisma rows to them. `tone` is only for the gradient placeholder.
 - `lib/db.ts`: lazy singleton `PrismaClient` with `@prisma/adapter-pg`. Runtime uses `DATABASE_URL_POOLED`, falling back to `DATABASE_URL`. CLI/migrations use `DATABASE_URL` (`prisma.config.ts`).
 - `lib/mock-data.ts` now only holds SAMPLE content used by `prisma/seed.ts`.
 - Generated client lives in `app/generated/prisma` (gitignored, created by `postinstall: prisma generate`).
 - `build` script = `prisma migrate deploy && next build`, so every Vercel deploy applies pending migrations.
 - `generateStaticParams` for `/articles/[slug]` returns a placeholder slug when the DB is empty (Cache Components needs at least one param).
-- Post `body` is a JSON array of paragraphs for now; phase 3 changes it to a Tiptap document (Json column, no schema change).
+- Post `body` is a Tiptap JSON document (`lib/richtext.ts`: `normalizeBody` also converts legacy `string[]`). Public pages render it with `components/site/RichText.tsx` (no `dangerouslySetInnerHTML`, URL allowlist); the admin editor is `components/admin/RichEditor.tsx`.
 - Database: Prisma Postgres `prisma-postgres-coffee-sail` (created through the Vercel integration, us-east-1). It currently holds DEMO content (ids `p1..p3`, `v1..v4`, video provider `mock`), not real content.
 - Cached pages only change after `revalidateTag` or a redeploy (`cacheLife("hours")`); after editing data by SQL, redeploy.
 
@@ -88,3 +88,11 @@ Candidates: Bunny Stream, Cloudflare Stream, Mux. If the audience is mostly in I
 - Videos: upload, title, description, poster, attach to articles in order
 - Media (images) upload
 - Basic site settings (bio, social links)
+
+## Admin auth (phase 3)
+
+- Env vars: `ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH` (format `scrypt:N:r:p:salt:hash`, make one with `npm run admin:hash -- "password"`), `AUTH_SECRET` (>= 32 chars).
+- `lib/session.ts` (jose JWT, usable in `proxy.ts`), `lib/auth.ts` (`requireAdmin`, cookie `admin_session`, httpOnly, 7 days), `proxy.ts` guards `/admin/*` except `/admin/login`.
+- Every admin page and Server Action calls `requireAdmin()` itself (proxy alone is not enough: Server Actions are POSTs to the page route).
+- Admin layout gates inside `<Suspense>` because `cookies()` is request-time data under Cache Components.
+- `lib/admin-data.ts` = uncached admin reads (drafts included). Video playback: provider `file` renders `<video>`, `embed` renders an iframe.

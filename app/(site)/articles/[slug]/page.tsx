@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Poster } from "@/components/site/Poster";
+import { RichText } from "@/components/site/RichText";
 import { VideoPlayer } from "@/components/video/VideoPlayer";
 import { formatDate } from "@/lib/format";
 import { getPost, getPosts, getVideosForPost } from "@/lib/data";
@@ -44,10 +45,8 @@ export default async function ArticlePage(props: PageProps<"/articles/[slug]">) 
 
       <Poster tone={post.tone} image={post.cover} alt={post.title} className="mt-10 aspect-[16/9] rounded-2xl" />
 
-      <article className="mt-10 space-y-6 text-lg text-text/90">
-        {post.body.map((paragraph, i) => (
-          <p key={i}>{paragraph}</p>
-        ))}
+      <article className="mt-10 text-lg text-text/90">
+        <RichText doc={post.body} />
       </article>
 
       {videos.length > 0 ? (

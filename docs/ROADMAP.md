@@ -31,15 +31,21 @@ Phase 1 complete.
 - [x] Pages switched from mock data to the database
 - [x] Vercel build applies the migration (`prisma migrate deploy`); first deploy with the migration is READY
 - [x] Demo content seeded into the production database (3 articles, 4 videos, ordered links; videos use provider `mock`). Delete or edit them from the admin panel once it exists. `npm run db:seed` re-creates them.
-- [ ] Phase 3 admin calls `revalidateTag("posts", "max")` after changes
+- [x] Admin mutations call `updateTag(...)` (Server Actions) so the public site refreshes immediately
 
 ## Phase 3 — Admin panel
 
-- [ ] Admin login (single user, hashed password in env)
-- [ ] Route protection (proxy/middleware + server-side checks)
-- [ ] Article CRUD with Tiptap editor
-- [ ] Image upload (R2 or Blob)
-- [ ] Settings page
+Stage 3a (code pushed, needs env vars `ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH`, `AUTH_SECRET` on Vercel to log in):
+
+- [x] Admin login (single user, scrypt-hashed password in env, JWT cookie via `jose`)
+- [x] Route protection (`proxy.ts` + `requireAdmin()` in every page and Server Action)
+- [x] Article CRUD with Tiptap editor (body is a Tiptap JSON doc; legacy `string[]` still readable)
+- [x] Video CRUD (source types: embed iframe URL, direct file URL, sample) and ordered series per article
+- [x] Settings page (about text + Instagram link, stored in `Setting` key `profile`, shown on `/about`)
+
+Stage 3b (todo):
+
+- [ ] Image upload for covers and inline images (Vercel Blob or R2; tell the owner before installing any package)
 
 ## Phase 4 — Video pipeline
 

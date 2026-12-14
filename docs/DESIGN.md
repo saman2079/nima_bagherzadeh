@@ -37,3 +37,7 @@ Background: deep navy with a subtle sunset-blue gradient. Soft, controlled shado
 - Cards: `border-white/10`, `bg-card/60`, hover border `steel`, title turns `accent` on hover.
 - Primary button: pill, `bg-accent text-bg`. Secondary: pill, `border-white/20`.
 - Header: sticky, `bg-bg/70` with backdrop blur, active link in `accent`.
+
+## Admin panel (phase 3)
+
+Reuses the site tokens: `bg-card/50` cards with `border-steel/30`, accent-gold primary buttons (`components/admin/ui.ts`), muted/haze text, no motion. Article typography lives in the `.rich` class in `app/globals.css` (shared by the public renderer and the editor).
