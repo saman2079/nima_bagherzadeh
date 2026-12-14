@@ -110,3 +110,7 @@ Video cards link to `/watch/<id>` (cinema hall). `getVideo(id)` is a cached gett
 Dependencies: `three` + `@types/three` (installed via the npm sandbox, owner-approved). `CinemaTheater` picks `Cinema3D` when WebGL is available, no reduced motion and provider is `file`/`mock`. GLB hooks: `/models/hall.glb` (nodes `Screen`), `/models/person.glb`.
 
 The 3D hall loads `public/models/hall.glb` (15 MB, owner supplied). Its layout (screen plane, seat grid, camera path) is hard-coded in `Cinema3D.tsx` (`hallMode` block). Viewer seat index = 19 (row 3, seat 6); other seats 0..41 are for the presence phase.
+
+## Uploads
+
+Vercel Blob (store `nima-videos`, env `BLOB_READ_WRITE_TOKEN` added by the store connection). Videos uploaded from the admin become provider `file` with the blob URL in `embedUrl`; they play in the 3D hall and the 2D theater.

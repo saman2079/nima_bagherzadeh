@@ -80,3 +80,8 @@ Stage 3b (todo):
 - [x] Phase A fixes: screen z-fighting (checker pattern) fixed, much brighter fill/sconce/stair lighting, portrait-phone field of view, GLB hook by node names (`Screen`, `Seat_n`, `Viewer`, see `public/models/README.md`). Procedural hall is still box-based; a real modeled `hall.glb` is the way to a truly premium look.
 
 - [x] Real hall: `public/models/hall.glb` (owner supplied, 6 rows x 7 seats) wired in: camera walks in through the door, down the aisle, sits in row 3, house lights fade, video starts, screen colours light the room. Todo: compress the 15 MB model, tune light levels on a real phone.
+
+## Upload (stage 3b/4 start)
+
+- [x] `@vercel/blob` installed, Blob store `nima-videos` (public, iad1) connected to the project; admin video form uploads video/poster straight from the browser (`app/api/admin/upload/route.ts` issues tokens, admin only, 1 GB max), duration read in the browser.
+- [ ] Transcoding/HLS (not done: files play as-is, so upload web-friendly H.264 mp4), cover/inline image upload in the article editor, delete unused blobs
