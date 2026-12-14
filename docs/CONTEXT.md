@@ -100,3 +100,7 @@ Candidates: Bunny Stream, Cloudflare Stream, Mux. If the audience is mostly in I
 ## Cinematic layer
 
 `getCinematicVideoUrl()` (cached, tag `settings`) feeds `CinematicLayer` in `app/(site)/layout.tsx`. Admin sets the URL in Settings; stored in `Setting` key `cinematic`.
+
+## Video pages
+
+Video cards link to `/watch/<id>` (cinema hall). `getVideo(id)` is a cached getter (tag `videos`). Provider `file` plays in a `<video>`, `embed` in an iframe.

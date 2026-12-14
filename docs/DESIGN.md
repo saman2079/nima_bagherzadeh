@@ -45,3 +45,7 @@ Reuses the site tokens: `bg-card/50` cards with `border-steel/30`, accent-gold p
 ## Cinematic layer
 
 Fixed canvas (`-z-10`) behind all pages. Shader darkens the video to 50% over Midnight Navy, adds vignette and subtle grain (0.045). Disabled for `prefers-reduced-motion` and narrow screens. The video file must be hosted somewhere with CORS enabled (same-origin or `Access-Control-Allow-Origin`), otherwise the texture upload fails and the shader-only look is used.
+
+## Cinema hall
+
+Full-viewport black room, curtains #3a0f14/#5a1820, projector beam from Haze/Accent, screen glow rgba(117,150,181,.35). Intro ~3s, skipped for reduced motion.

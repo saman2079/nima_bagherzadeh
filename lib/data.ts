@@ -119,3 +119,12 @@ export async function getCinematicVideoUrl(): Promise<string | null> {
   const v = (row?.value ?? {}) as { videoUrl?: unknown };
   return typeof v.videoUrl === "string" && v.videoUrl ? v.videoUrl : null;
 }
+
+export async function getVideo(id: string): Promise<Video | null> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("videos");
+
+  const row = await getDb().video.findFirst({ where: { id, isPublished: true } });
+  return row ? toVideo(row) : null;
+}

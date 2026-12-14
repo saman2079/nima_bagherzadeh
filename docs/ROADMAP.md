@@ -65,3 +65,8 @@ Stage 3b (todo):
 - [ ] Performance and accessibility pass
 - [ ] Deploy on Vercel, domain, analytics
 - [ ] Optional: English version
+
+## Cinema hall (video page)
+
+- [x] `/watch/[id]`: clicking any video card enters a cinema hall (`components/video/CinemaTheater.tsx`): lights fade, curtains open, projector beam + dust, glowing screen, seat silhouettes. Reduced motion skips the intro.
+- [ ] Ambilight from the film frame, sound-reactive extras, series navigation (next episode), upload (needs storage decision: Vercel Blob proposed)
