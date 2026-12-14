@@ -76,3 +76,5 @@ Stage 3b (todo):
 - [x] Phase A: `components/video/Cinema3D.tsx` (three.js, lazy): small 3x5-seat hall, video/demo picture on the screen, picture colours sampled every ~90ms to drive point lights (reflection on room, seats and people), projector beam + dust, walk-in intro, mouse look-around, procedural cute figures, optional `public/models/hall.glb` and `person.glb` (see `public/models/README.md`). Used for providers `file` and `mock`; `embed` videos, reduced motion and no-WebGL keep the 2D theater. `?demo=1` fills sample seats.
 - [ ] Phase B: real presence. Visitors watching the same video take seats (heartbeat table in Postgres, polling ~5s, hand-written migration), figures appear/disappear live, colour chosen per visitor.
 - [ ] Phase C: polish with real GLB models, sound, ambilight on the seats' faces, mobile controls (touch look-around)
+
+- [x] Phase A fixes: screen z-fighting (checker pattern) fixed, much brighter fill/sconce/stair lighting, portrait-phone field of view, GLB hook by node names (`Screen`, `Seat_n`, `Viewer`, see `public/models/README.md`). Procedural hall is still box-based; a real modeled `hall.glb` is the way to a truly premium look.

@@ -62,10 +62,11 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(0x03060b);
       scene.fog = new THREE.Fog(0x03060b, 8, 18);
-      const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 40);
+      const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 60);
+      const baseFov = () => (mount.clientWidth / Math.max(1, mount.clientHeight) < 1 ? 82 : 58);
       const vp = seatPos(VIEWER_SEAT);
       const camHome = new THREE.Vector3(vp.x, vp.y + 1.25, vp.z + 0.1);
-      camera.position.set(0, 2.4, 9.5); // intro: walk in from the door
+      camera.position.set(0, 2.4, 7.0); // intro: walk in from the door
       const look = new THREE.Vector3(0, 2.1, -3);
 
       // ---- screen picture source
@@ -108,9 +109,11 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
 
       // ---- materials
       const mat = (color: number, rough = 0.9) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0.05 });
-      const wallMat = mat(0x16263a), floorMat = mat(0x1a1215, 0.8), seatMat = mat(0x6a1c26, 0.7), frameMat = mat(0x07090d, 0.5);
+      const wallMat = mat(0x24405e), floorMat = mat(0x2a1d22, 0.85), seatMat = mat(0x9a2a38, 0.65), frameMat = mat(0x07090d, 0.5);
+      const room = new THREE.Group();
+      scene.add(room);
       const mk = (g: import("three").BufferGeometry, m: import("three").Material, x = 0, y = 0, z = 0) => {
-        const o = new THREE.Mesh(g, m); o.position.set(x, y, z); scene.add(o); return o;
+        const o = new THREE.Mesh(g, m); o.position.set(x, y, z); room.add(o); return o;
       };
 
       // ---- room (procedural; hall.glb can replace it)
@@ -125,8 +128,8 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
       // side wall acoustic panels
       for (let i = 0; i < 5; i++) for (const s of [-1, 1]) mk(new THREE.BoxGeometry(0.1, 2.6, 1.2), mat(0x0f1b2a), s * (W / 2 - 0.05), 2.2, -2 + i * 2.1);
       // screen frame + screen
-      mk(new THREE.BoxGeometry(SW + 0.35, SH + 0.35, 0.08), frameMat, 0, SY, SZ - 0.04);
-      const screen = mk(new THREE.PlaneGeometry(SW, SH), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }), 0, SY, SZ);
+      mk(new THREE.BoxGeometry(SW + 0.35, SH + 0.35, 0.08), frameMat, 0, SY, SZ - 0.06);
+      const screen = mk(new THREE.PlaneGeometry(SW, SH), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }), 0, SY, SZ + 0.03);
       screen.name = "Screen";
       // stage curtains
       for (const s of [-1, 1]) mk(new THREE.BoxGeometry(1.1, 4.6, 0.3), mat(0x3a0f14), s * (SW / 2 + 0.95), 2.4, SZ + 0.1);
@@ -134,6 +137,7 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
       mk(new THREE.BoxGeometry(0.5, 0.18, 0.05), new THREE.MeshBasicMaterial({ color: 0x35d07f }), -W / 2 + 0.4, 3.4, ZC + D / 2 - 0.1);
 
       // ---- seats
+      const seatPts = Array.from({ length: SEAT_COUNT }, (_, i) => { const q = seatPos(i); return { x: q.x, y: q.y + 0.4, z: q.z }; });
       const seats: import("three").Object3D[] = [];
       for (let i = 0; i < SEAT_COUNT; i++) {
         const p = seatPos(i);
@@ -144,15 +148,23 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
         const armR = armL.clone(); armR.position.x = 0.42;
         g.add(base, back, armL, armR);
         g.position.set(p.x, p.y + 0.4, p.z);
-        scene.add(g); seats.push(g);
+        room.add(g); seats.push(g);
       }
 
       // ---- lights driven by the picture
-      scene.add(new THREE.AmbientLight(0x8fa8c8, 0.35));
+      scene.add(new THREE.AmbientLight(0x9fb4d0, 0.9));
+      scene.add(new THREE.HemisphereLight(0x8fb0d8, 0x2a1d22, 0.8));
+      const glow = new THREE.MeshBasicMaterial({ color: 0xffc98a });
+      for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) {
+        mk(new THREE.BoxGeometry(0.06, 0.35, 0.2), glow, sx * (W / 2 - 0.08), 2.6, -1.8 + i * 2.6);
+        const pl = new THREE.PointLight(0xffb36b, 3.5, 5, 1.8); pl.position.set(sx * (W / 2 - 0.5), 2.6, -1.8 + i * 2.6); room.add(pl);
+      }
+      const stairGlow = new THREE.MeshBasicMaterial({ color: 0x5fb0ff });
+      for (let r = 0; r < ROWS; r++) mk(new THREE.BoxGeometry(W - 0.4, 0.03, 0.04), stairGlow, 0, 0.4 * (r + 1) + 0.02, 1.2 + r * 1.7 - 0.84);
       const lightL = new THREE.PointLight(0xffffff, 20, 16, 1.6); lightL.position.set(-2.6, 2.6, -2.4);
       const lightR = new THREE.PointLight(0xffffff, 20, 16, 1.6); lightR.position.set(2.6, 2.6, -2.4);
       const lightMid = new THREE.PointLight(0xffffff, 10, 14, 1.8); lightMid.position.set(0, 3.8, 0.5);
-      scene.add(lightL, lightR, lightMid);
+      room.add(lightL, lightR, lightMid);
 
       // projector beam + dust
       const beam = new THREE.Mesh(
@@ -180,9 +192,30 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
       const hallModel = await tryLoad("/models/hall.glb");
       if (disposed) { renderer.dispose(); return; }
       if (hallModel) {
+        room.visible = false;
         scene.add(hallModel.scene);
-        const named = hallModel.scene.getObjectByName("Screen") as import("three").Mesh | undefined;
-        if (named) named.material = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
+        hallModel.scene.updateMatrixWorld(true);
+        let glbScreen: import("three").Mesh | null = null;
+        hallModel.scene.traverse((o) => {
+          if (!glbScreen && (o as import("three").Mesh).isMesh && /screen/i.test(o.name)) glbScreen = o as import("three").Mesh;
+          const m = /^seat[_-]?(\d+)$/i.exec(o.name);
+          if (m && Number(m[1]) < SEAT_COUNT) {
+            const w = o.getWorldPosition(new THREE.Vector3());
+            seatPts[Number(m[1])] = { x: w.x, y: w.y, z: w.z };
+          }
+          if (/^(viewer|eye|camera)$/i.test(o.name)) {
+            const w = o.getWorldPosition(new THREE.Vector3());
+            camHome.copy(w);
+          }
+        });
+        const gs = glbScreen as import("three").Mesh | null;
+        if (gs) {
+          tex.flipY = false; // glTF UVs start at the top-left
+          tex.needsUpdate = true;
+          gs.material = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
+          const c = new THREE.Box3().setFromObject(gs).getCenter(new THREE.Vector3());
+          look.copy(c);
+        }
       }
 
       const skin = [0xf1c9a5, 0xd9a07a, 0xb97c58, 0x8d5a3b];
@@ -209,8 +242,8 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
         for (const [s, o] of want) {
           if (figures.has(s)) continue;
           const f = makePerson(o.color, s);
-          const p = seatPos(s);
-          f.position.set(p.x, p.y + 0.55, p.z - 0.05);
+          const p = seatPts[s];
+          f.position.set(p.x, p.y + 0.15, p.z - 0.05);
           f.scale.setScalar(0.01);
           f.userData.born = performance.now();
           scene.add(f); figures.set(s, f);
@@ -243,6 +276,7 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
         const w = mount.clientWidth, h = mount.clientHeight;
         renderer.setSize(w, h, false);
         camera.aspect = w / h;
+        camera.fov = baseFov();
         camera.updateProjectionMatrix();
       };
       resize();
@@ -260,7 +294,7 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
 
         // intro walk to the seat (4s), then gentle look-around
         const k = ease(Math.min(1, t / 4));
-        camera.position.lerpVectors(new THREE.Vector3(0, 2.4, 9.5), camHome, k);
+        camera.position.lerpVectors(new THREE.Vector3(0, 2.4, 7.0), camHome, k);
         m.x += (m.tx - m.x) * 0.04; m.y += (m.ty - m.y) * 0.04;
         camera.lookAt(look.x + m.x * 2.2, look.y - m.y * 0.9, look.z);
 
