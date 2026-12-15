@@ -438,7 +438,7 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
       mount.addEventListener("pointercancel", onUp);
 
       // cinema sound: low shelf, softened highs, generated room impulse (reverb), compressor
-      let audio: { wet: GainNode; dry: GainNode; low: BiquadFilterNode; mid: BiquadFilterNode; high: BiquadFilterNode } | null = null;
+      let audio: { ac: AudioContext; wet: GainNode; dry: GainNode; low: BiquadFilterNode; mid: BiquadFilterNode; high: BiquadFilterNode } | null = null;
       const initAudio = (v: HTMLVideoElement) => {
         if (audio) return;
         try {
@@ -466,10 +466,40 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
             }
           }
           conv.buffer = ir;
-          src.connect(low); low.connect(mid); mid.connect(high); high.connect(dry); dry.connect(comp);
+          src.connect(low); low.connect(mid); mid.connect(high);
+          // 3D sound: left/right channels come from speakers behind the screen, the side
+          // (ambience) signal from rear speakers; the listener follows the camera every frame
+          const mkPan = (x: number, y: number, z: number) => {
+            const pn = ac.createPanner();
+            pn.panningModel = "HRTF"; pn.distanceModel = "inverse";
+            pn.refDistance = 2.5; pn.rolloffFactor = 0.5; pn.maxDistance = 30;
+            pn.positionX.value = x; pn.positionY.value = y; pn.positionZ.value = z;
+            return pn;
+          };
+          const pre = ac.createGain(); pre.channelCount = 2; pre.channelCountMode = "explicit"; pre.channelInterpretation = "speakers";
+          const split = ac.createChannelSplitter(2);
+          high.connect(pre); pre.connect(split);
+          const spkL = mkPan(-2.4, 1.85, 3.9), spkR = mkPan(2.4, 1.85, 3.9);
+          split.connect(spkL, 0); split.connect(spkR, 1);
+          spkL.connect(dry); spkR.connect(dry);
+          const side = ac.createGain(); const inv = ac.createGain(); inv.gain.value = -1;
+          split.connect(side, 0); split.connect(inv, 1); inv.connect(side);
+          const sideLp = ac.createBiquadFilter(); sideLp.type = "lowpass"; sideLp.frequency.value = 6000;
+          const sideDelay = ac.createDelay(0.1); sideDelay.delayTime.value = 0.022;
+          const sideGain = ac.createGain(); sideGain.gain.value = 0.9;
+          side.connect(sideLp); sideLp.connect(sideDelay); sideDelay.connect(sideGain);
+          const rearL = mkPan(-3.4, 2.3, -3.9), rearR = mkPan(3.4, 2.3, -3.9);
+          const rearInv = ac.createGain(); rearInv.gain.value = -1;
+          sideGain.connect(rearL); sideGain.connect(rearInv); rearInv.connect(rearR);
+          rearL.connect(dry); rearR.connect(dry);
+          // low end stays non-directional, felt in the chest like a subwoofer
+          const sub = ac.createBiquadFilter(); sub.type = "lowpass"; sub.frequency.value = 130;
+          const subGain = ac.createGain(); subGain.gain.value = 0.7;
+          pre.connect(sub); sub.connect(subGain); subGain.connect(comp);
+          dry.connect(comp);
           high.connect(conv); conv.connect(wet); wet.connect(comp);
           comp.connect(ac.destination);
-          audio = { wet, dry, low, mid, high };
+          audio = { ac, wet, dry, low, mid, high };
           ac.resume().catch(() => {});
         } catch { /* no CORS / unsupported: plain sound */ }
       };
@@ -537,6 +567,13 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
           if (ambient) ambient.intensity = 0.08 + 1.4 * houseLevel;
           if (hemi) hemi.intensity = 0.06 + 1.1 * houseLevel;
           if (audio) {
+            const L = audio.ac.listener;
+            const fw = camera.getWorldDirection(new THREE.Vector3());
+            if (L.positionX) {
+              L.positionX.value = camera.position.x; L.positionY.value = camera.position.y; L.positionZ.value = camera.position.z;
+              L.forwardX.value = fw.x; L.forwardY.value = fw.y; L.forwardZ.value = fw.z;
+              L.upX.value = 0; L.upY.value = 1; L.upZ.value = 0;
+            }
             const w = c.wet;
             audio.wet.gain.value = 0.55 * w; audio.dry.gain.value = 1 - 0.2 * w;
             audio.low.gain.value = 8 * w; audio.mid.gain.value = 2.5 * w; audio.high.gain.value = -5 * w;
