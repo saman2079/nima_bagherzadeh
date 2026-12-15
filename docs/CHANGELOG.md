@@ -1,5 +1,9 @@
 # Changelog (detailed, newest first)
 
+## Performance pass + viewfinder hero
+- Removed everything that forces expensive repaints: `backdrop-filter` (glass is now gradient + border only, header/tab bar are near-solid), aurora animation (static now), blend modes on sheen and grain, `-webkit-box-reflect` on the about portrait, hero streak animation, per-frame CSS `filter` in `HeroPhoto` (now opacity + transform + a warm overlay div only).
+- Hero redesign: bottom-aligned lower-third composition, smaller title, quiet text link instead of a second pill, `ViewfinderHud` camera overlay (corner brackets, blinking REC dot in `ember`, running 24 fps timecode, 24 FPS / 1/48 / ISO 800 readout, centre crosshair).
+
 ## Realistic projector hero + no chrome in the hall
 - `HeroPhoto.tsx` is now a client component with one rAF loop at 24 fps (no CSS blink): lamp strike (weak warm irregular flashes, picture stays faintly visible), then steady running with +-3% brightness noise, gate weave (<1.6 px), rare shutter dips, plus bulb hot-spot, cone, grain, one-frame dust specks and an occasional vertical scratch. Reduced motion: static.
 - Header and Footer are not rendered on `/watch/*` (`Header` returns null, `HideOnWatch` wraps the Footer).

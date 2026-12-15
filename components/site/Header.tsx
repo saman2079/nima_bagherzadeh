@@ -22,7 +22,7 @@ export function Header() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-bg/60 backdrop-blur-xl">
+      <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-bg/90">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
           <Link href="/" className="flex items-center gap-2 font-bold tracking-wide text-text">
             <span className="size-2 rounded-full bg-cyan shadow-[0_0_12px_3px_rgba(92,200,255,0.7)]" />
@@ -46,7 +46,7 @@ export function Header() {
       {inHall ? null : (
         <nav
           aria-label="منوی موبایل"
-          className="glass fixed inset-x-4 bottom-4 z-40 mx-auto max-w-sm rounded-full bg-surface/70 px-2 py-1.5 md:hidden"
+          className="glass fixed inset-x-4 bottom-4 z-40 mx-auto max-w-sm rounded-full bg-surface/90 px-2 py-1.5 md:hidden"
           style={{ marginBottom: "env(safe-area-inset-bottom)" }}
         >
           <ul className="flex items-center justify-between">

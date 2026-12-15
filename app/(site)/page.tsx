@@ -3,6 +3,7 @@ import { Reveal } from "@/components/site/Reveal";
 import { PostCard } from "@/components/site/PostCard";
 import { VideoPlayer } from "@/components/video/VideoPlayer";
 import { HeroPhoto } from "@/components/site/HeroPhoto";
+import { ViewfinderHud } from "@/components/site/ViewfinderHud";
 import { getPosts, getProfile, getVideos } from "@/lib/data";
 
 export default async function HomePage() {
@@ -10,39 +11,40 @@ export default async function HomePage() {
 
   return (
     <main>
-      <section className="streak relative isolate flex min-h-[88vh] items-center overflow-hidden">
+      <section className="relative isolate flex min-h-[84svh] items-end overflow-hidden">
         <div
-          className="absolute inset-0 -z-10"
+          className="absolute inset-0 -z-20"
           style={{
             background:
-              "radial-gradient(ellipse at 72% 18%, rgba(47,107,255,0.35), transparent 58%), radial-gradient(ellipse at 12% 92%, rgba(92,200,255,0.14), transparent 55%), linear-gradient(180deg, rgba(15,34,64,0.7) 0%, #050c18 80%)",
+              "radial-gradient(ellipse at 72% 18%, rgba(47,107,255,0.30), transparent 58%), linear-gradient(180deg, rgba(15,34,64,0.6) 0%, #050c18 85%)",
           }}
         />
         <HeroPhoto src={profile.photo} />
-        <div className="mx-auto w-full max-w-6xl px-6 pb-24 pt-10">
+        <ViewfinderHud />
+        <div className="mx-auto w-full max-w-6xl px-8 pb-16 pt-28 md:pb-24">
           <Reveal>
-            <p className="flex items-center gap-3 text-xs tracking-[0.35em] text-cyan">
-              <span className="h-px w-10 bg-cyan/60" /> FILMMAKER · CINEMATOGRAPHER
+            <p className="flex items-center gap-3 text-[11px] tracking-[0.28em] text-cyan">
+              <span className="h-px w-8 bg-cyan/60" /> FILMMAKER · CINEMATOGRAPHER
             </p>
           </Reveal>
           <Reveal delay={0.1}>
-            <h1 className="mt-6 text-5xl font-bold leading-tight text-text md:text-7xl">
-              داستان‌ها رو با
-              <br />
-              <span className="bg-gradient-to-l from-accent via-[#f3d9a8] to-accent bg-clip-text text-transparent">نور و تصویر</span> تعریف می‌کنم.
+            <h1 className="mt-5 text-[2.6rem] font-bold leading-[1.25] text-text md:text-7xl md:leading-[1.2]">
+              داستان‌ها رو با{" "}
+              <span className="bg-gradient-to-l from-accent via-[#f3d9a8] to-accent bg-clip-text text-transparent">نور و تصویر</span>
+              <br className="hidden md:block" /> تعریف می‌کنم.
             </h1>
           </Reveal>
           <Reveal delay={0.2}>
-            <p className="mt-6 max-w-xl text-lg text-muted">
+            <p className="mt-5 max-w-md text-base text-muted md:text-lg">
               نیما باقرزاده؛ فیلم‌ساز و فیلم‌بردار. فیلم‌ها، پشت‌صحنه‌ها و یادداشت‌هام اینجاست.
             </p>
           </Reveal>
-          <Reveal delay={0.3} className="mt-8 flex flex-wrap gap-4">
+          <Reveal delay={0.3} className="mt-8 flex flex-wrap items-center gap-4">
             <Link href="/work" className="btn-glow rounded-full bg-accent px-8 py-3.5 font-semibold text-bg">
               تماشای کارها
             </Link>
-            <Link href="/articles" className="glass rounded-full px-8 py-3.5 text-text transition hover:border-haze/60">
-              خواندن مقالات
+            <Link href="/articles" className="px-2 py-3.5 text-text/90 transition hover:text-cyan">
+              خواندن مقالات ←
             </Link>
           </Reveal>
         </div>

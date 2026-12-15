@@ -9,14 +9,15 @@ import { useEffect, useRef } from "react";
 // All values are written straight to the DOM from one rAF loop (no React re-renders).
 export function HeroPhoto({ src }: { src: string }) {
   const photo = useRef<HTMLDivElement>(null);
+  const warmEl = useRef<HTMLDivElement>(null);
   const hot = useRef<HTMLDivElement>(null);
   const beam = useRef<HTMLDivElement>(null);
   const scratch = useRef<HTMLDivElement>(null);
   const dust = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const p = photo.current, h = hot.current, b = beam.current, sc = scratch.current, d = dust.current;
-    if (!p || !h || !b || !sc || !d) return;
+    const w = warmEl.current, p = photo.current, h = hot.current, b = beam.current, sc = scratch.current, d = dust.current;
+    if (!w || !p || !h || !b || !sc || !d) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       p.style.opacity = "1"; h.style.opacity = "0.25"; b.style.opacity = "0.35";
       return;
@@ -48,10 +49,10 @@ export function HeroPhoto({ src }: { src: string }) {
       const lvl = Math.max(0, Math.min(1, env(t) + (run ? noise - dip : noise * 2)));
       const warm = Math.max(0, 1 - t / 3) * 0.35;
       p.style.opacity = String(Math.max(0.0, lvl));
-      p.style.filter = `brightness(${0.75 + lvl * 0.4}) contrast(1.06) saturate(${0.8 + lvl * 0.2}) sepia(${warm})`;
+      w.style.opacity = String(warm);
       const wx = (Math.random() - 0.5) * 1.2, wy = (Math.random() - 0.5) * 1.6; // gate weave, px
       p.style.transform = `translate(${wx}px, ${wy}px) scale(1.012)`;
-      h.style.opacity = String(0.18 + lvl * 0.22);
+      h.style.opacity = String(0.4 + lvl * 0.6);
       b.style.opacity = String(Math.min(0.5, lvl * 0.5));
       // scratch: one thin vertical line for ~2 frames, now and then
       if (now > scratchUntil) {
@@ -76,7 +77,7 @@ export function HeroPhoto({ src }: { src: string }) {
 
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-      <div ref={photo} className="absolute inset-0 opacity-0 will-change-[opacity,filter,transform]">
+      <div ref={photo} className="absolute inset-0 opacity-0 will-change-[opacity,transform]">
         {src ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -86,8 +87,10 @@ export function HeroPhoto({ src }: { src: string }) {
           />
         ) : null}
       </div>
+      {/* tungsten warmth while the lamp heats up (cheaper than a per-frame CSS filter) */}
+      <div ref={warmEl} className="absolute inset-0 opacity-0" style={{ background: "rgba(255,170,90,0.28)" }} />
       {/* bulb hot-spot: the middle of a projected image is brighter than the corners */}
-      <div ref={hot} className="absolute inset-0 opacity-0 mix-blend-soft-light" style={{ background: "radial-gradient(ellipse 60% 55% at 50% 38%, rgba(255,244,225,0.9), transparent 70%)" }} />
+      <div ref={hot} className="absolute inset-0 opacity-0" style={{ background: "radial-gradient(ellipse 60% 55% at 50% 38%, rgba(255,244,225,0.22), transparent 70%)" }} />
       {/* faint volumetric cone from the booth */}
       <div ref={beam} className="absolute inset-x-0 top-0 h-[75%] opacity-0 [clip-path:polygon(44%_0,56%_0,100%_100%,0_100%)]" style={{ background: "linear-gradient(180deg, rgba(210,228,255,0.16), rgba(120,190,255,0.03) 70%, transparent)" }} />
       <div className="hero-grain absolute -inset-[10%]" />

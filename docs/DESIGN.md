@@ -80,3 +80,5 @@ Reference: director on a blue-lit set (electric cobalt, teal haze, near-black na
 - Hero: personal photo full-bleed behind the text, turned on by a flickering projector (3.4 s, then a faint hum), with a light cone and animated grain. Photo comes from admin Settings (`Profile.photo`).
 - Rule: no transform/filter on ancestors of fixed full-screen UI (the hall).
 - Hero flicker is realistic, not a blink: lamp strike, 24 fps noise, gate weave, dust/scratch, hot-spot. No header/footer/tab bar inside the hall.
+- Perf rule: no backdrop-filter, blend modes or per-frame filters on large areas; animate only opacity/transform. Glass = gradient + hairline border.
+- Hero = camera viewfinder HUD + lower-third text over the projector portrait.

@@ -30,7 +30,7 @@ export function VideoPlayer({ video, postSlug }: { video: Video; postSlug?: stri
             aria-label={`ورود به سالن سینما: ${video.title}`}
             className="group absolute inset-0 flex items-center justify-center"
           >
-            <span className="flex h-16 w-16 items-center justify-center rounded-full border border-white/25 bg-white/10 text-text shadow-[0_0_30px_rgba(92,200,255,0.35)] backdrop-blur transition group-hover:scale-110 group-hover:border-accent group-hover:text-accent">
+            <span className="flex h-16 w-16 items-center justify-center rounded-full border border-white/25 bg-white/10 text-text shadow-[0_0_30px_rgba(92,200,255,0.35)] transition group-hover:scale-110 group-hover:border-accent group-hover:text-accent">
               <Play className="size-6 fill-current" />
             </span>
           </Link>
