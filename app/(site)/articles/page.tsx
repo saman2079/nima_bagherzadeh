@@ -13,7 +13,8 @@ export default async function ArticlesPage() {
   return (
     <main className="mx-auto w-full max-w-6xl px-6 py-16">
       <Reveal>
-        <h1 className="text-4xl font-bold text-text">مقالات</h1>
+        <p className="text-xs tracking-[0.3em] text-cyan">JOURNAL</p>
+        <h1 className="mt-2 text-4xl font-bold text-text">مقالات</h1>
         <p className="mt-3 text-muted">یادداشت‌ها، آموزش‌ها و پشت‌صحنه‌ها.</p>
       </Reveal>
       {posts.length === 0 ? (

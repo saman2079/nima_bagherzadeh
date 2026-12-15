@@ -9,52 +9,68 @@ export default async function HomePage() {
 
   return (
     <main>
-      <section className="relative isolate flex min-h-[85vh] items-center overflow-hidden">
+      <section className="streak relative isolate flex min-h-[88vh] items-center overflow-hidden">
         <div
           className="absolute inset-0 -z-10"
           style={{
             background:
-              "radial-gradient(ellipse at 70% 20%, rgba(117,150,181,0.22), transparent 55%), radial-gradient(ellipse at 20% 90%, rgba(214,164,93,0.10), transparent 50%), linear-gradient(180deg, #142b43 0%, #071321 75%)",
+              "radial-gradient(ellipse at 72% 18%, rgba(47,107,255,0.35), transparent 58%), radial-gradient(ellipse at 12% 92%, rgba(92,200,255,0.14), transparent 55%), linear-gradient(180deg, rgba(15,34,64,0.7) 0%, #050c18 80%)",
           }}
         />
-        <div className="mx-auto w-full max-w-6xl px-6">
+        <div className="mx-auto w-full max-w-6xl px-6 pb-24 pt-10">
           <Reveal>
-            <p className="text-sm tracking-[0.3em] text-haze">FILMMAKER · CINEMATOGRAPHER</p>
+            <p className="flex items-center gap-3 text-xs tracking-[0.35em] text-cyan">
+              <span className="h-px w-10 bg-cyan/60" /> FILMMAKER · CINEMATOGRAPHER
+            </p>
           </Reveal>
           <Reveal delay={0.1}>
-            <h1 className="mt-6 text-5xl font-bold leading-tight text-text md:text-7xl">
+            <h1 className="reflect mt-6 text-5xl font-bold leading-tight text-text md:text-7xl">
               داستان‌ها رو با
               <br />
-              <span className="text-accent">نور و تصویر</span> تعریف می‌کنم.
+              <span className="bg-gradient-to-l from-accent via-[#f3d9a8] to-accent bg-clip-text text-transparent">نور و تصویر</span> تعریف می‌کنم.
             </h1>
           </Reveal>
           <Reveal delay={0.2}>
-            <p className="mt-6 max-w-xl text-lg text-muted">
-              نیما باقرزاده؛ فیلم‌ساز و فیلم‌بردار. اینجا فیلم‌ها، پشت‌صحنه‌ها و یادداشت‌هام رو می‌ذارم.
+            <p className="mt-12 max-w-xl text-lg text-muted">
+              نیما باقرزاده؛ فیلم‌ساز و فیلم‌بردار. فیلم‌ها، پشت‌صحنه‌ها و یادداشت‌هام اینجاست.
             </p>
           </Reveal>
-          <Reveal delay={0.3} className="mt-10 flex flex-wrap gap-4">
-            <Link
-              href="/work"
-              className="rounded-full bg-accent px-7 py-3 font-semibold text-bg transition hover:brightness-110"
-            >
-              مشاهده کارها
+          <Reveal delay={0.3} className="mt-8 flex flex-wrap gap-4">
+            <Link href="/work" className="btn-glow rounded-full bg-accent px-8 py-3.5 font-semibold text-bg">
+              تماشای کارها
             </Link>
-            <Link
-              href="/articles"
-              className="rounded-full border border-white/20 px-7 py-3 text-text transition hover:border-haze"
-            >
+            <Link href="/articles" className="glass rounded-full px-8 py-3.5 text-text transition hover:border-haze/60">
               خواندن مقالات
             </Link>
           </Reveal>
         </div>
       </section>
 
+      <section className="mx-auto w-full max-w-6xl px-6 pb-4">
+        <Reveal>
+          <ol className="grid gap-3 md:grid-cols-3">
+            {[
+              ["۱", "یه ویدیو انتخاب کن", "از بخش کارها یا از داخل مقاله‌ها."],
+              ["۲", "تو سالن سینما ببین", "وارد سالن میشی و فیلم روی پرده پخش میشه."],
+              ["۳", "مقاله‌ش رو بخون", "هر ویدیو یه یادداشت کامل کنارش داره."],
+            ].map(([n, t, d]) => (
+              <li key={n} className="glass sheen flex items-start gap-4 rounded-2xl p-4">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-electric/20 font-bold text-cyan">{n}</span>
+                <div>
+                  <p className="font-semibold text-text">{t}</p>
+                  <p className="text-sm text-muted">{d}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </Reveal>
+      </section>
+
       {videos.length > 0 ? (
       <section className="mx-auto max-w-6xl px-6 py-20">
         <Reveal>
           <div className="flex items-end justify-between">
-            <h2 className="text-2xl font-bold text-text">کارهای منتخب</h2>
+            <div><p className="text-xs tracking-[0.3em] text-cyan">FILMS</p><h2 className="mt-1 text-2xl font-bold text-text">کارهای منتخب</h2></div>
             <Link href="/work" className="text-sm text-haze hover:text-text">
               همه‌ی کارها
             </Link>
@@ -74,7 +90,7 @@ export default async function HomePage() {
       <section className="mx-auto max-w-6xl px-6 pb-8">
         <Reveal>
           <div className="flex items-end justify-between">
-            <h2 className="text-2xl font-bold text-text">تازه‌ترین مقالات</h2>
+            <div><p className="text-xs tracking-[0.3em] text-cyan">JOURNAL</p><h2 className="mt-1 text-2xl font-bold text-text">تازه‌ترین مقالات</h2></div>
             <Link href="/articles" className="text-sm text-haze hover:text-text">
               همه‌ی مقالات
             </Link>

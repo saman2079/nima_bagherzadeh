@@ -7,7 +7,7 @@ export function PostCard({ post }: { post: Post }) {
   return (
     <Link
       href={`/articles/${post.slug}`}
-      className="group block overflow-hidden rounded-2xl border border-white/10 bg-card/60 transition hover:border-steel"
+      className="group glass sheen lift block overflow-hidden rounded-3xl"
     >
       <Poster tone={post.tone} image={post.cover} alt={post.title} className="aspect-[16/9]" />
       <div className="p-5">

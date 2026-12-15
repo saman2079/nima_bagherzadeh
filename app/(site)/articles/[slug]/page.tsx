@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Poster } from "@/components/site/Poster";
 import { RichText } from "@/components/site/RichText";
@@ -29,6 +30,7 @@ export default async function ArticlePage(props: PageProps<"/articles/[slug]">) 
 
   return (
     <main className="mx-auto w-full max-w-3xl px-6 py-16">
+      <Link href="/articles" className="mb-6 inline-flex items-center gap-1 text-sm text-muted transition hover:text-cyan">→ همه‌ی مقالات</Link>
       <header>
         <div className="flex flex-wrap gap-3">
           {post.tags.map((t) => (

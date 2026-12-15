@@ -14,7 +14,7 @@ export default async function AboutPage() {
   return (
     <main className="mx-auto grid w-full max-w-6xl gap-12 px-6 py-16 md:grid-cols-[1fr_1.2fr] md:items-center">
       <Reveal>
-        <Poster tone={1} className="aspect-[4/5] rounded-2xl border border-white/10" />
+        <Poster tone={1} className="reflect-sm aspect-[4/5] rounded-3xl border border-white/10 shadow-[0_30px_80px_-30px_rgba(47,107,255,0.5)]" />
       </Reveal>
       <Reveal delay={0.1}>
         <h1 className="text-4xl font-bold text-text">درباره‌ی من</h1>

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { CinematicLayer } from "@/components/site/CinematicLayer";
 import { getCinematicVideoUrl } from "@/lib/data";
 import { Footer } from "@/components/site/Footer";
+import { PointerLight } from "@/components/site/PointerLight";
 import { Header } from "@/components/site/Header";
 
 export default async function SiteLayout({ children }: { children: ReactNode }) {
@@ -9,6 +10,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
   return (
     <>
       <CinematicLayer videoUrl={videoUrl} />
+      <PointerLight />
       <Header />
       <div className="flex flex-1 flex-col">{children}</div>
       <Footer />

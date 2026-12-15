@@ -6,14 +6,17 @@ Mood: cinematic blue hour. Deep navy darkness, soft light, large imagery, minima
 
 | Token | Hex | Use |
 | --- | --- | --- |
-| `bg` | `#071321` | page background (Midnight Navy) |
-| `surface` | `#0B1220` / `#142B43` | gradient base / cards (Dusk Blue) |
-| `surface-2` | `#151F30` | section backgrounds |
+| `bg` | `#050C18` | page background (ink navy) |
+| `surface` | `#081426` / `#0F2240` | gradient base / cards |
+| `surface-2` | `#0D1A30` | section backgrounds |
 | `text` | `#E8EDF5` | main text |
-| `text-muted` | `#9AA8BA` | secondary text |
-| `haze` | `#7596B5` | links, highlights (Blue Haze) |
-| `steel` | `#426786` | complementary blue, borders, hover |
-| `accent` | `#D6A45D` | gold accent, used sparingly (CTA, active state) |
+| `text-muted` | `#94A7C2` | secondary text |
+| `haze` | `#6FA3D8` | links, highlights (Blue Haze) |
+| `steel` | `#2F5C8F` | complementary blue, borders, hover |
+| `electric` | `#2F6BFF` | cobalt glow (aurora, step badges) |
+| `cyan` | `#5CC8FF` | eyebrows, active nav glow, light spill |
+| `ember` | `#E5484D` | tiny warm-red highlight (live/recording marks), rare |
+| `accent` | `#E0B070` | gold accent, used sparingly (CTA, active state) |
 
 Background: deep navy with a subtle sunset-blue gradient. Soft, controlled shadows and light.
 
@@ -61,3 +64,15 @@ Screen-coloured light drives a shadow-casting spot, glow plane and beam; CSS vig
 ## Navigation
 
 Phone: no hamburger/sidebar; floating pill tab bar (icons + labels) fixed 16px above the bottom edge, hidden on /watch. Desktop keeps the top header links.
+
+## Visual refresh v2 (blue-hour film look)
+
+Reference: director on a blue-lit set (electric cobalt, teal haze, near-black navy, one warm red accent).
+- Palette: more saturated and colder than v1 (see table). Gold stays the only warm CTA colour.
+- `body::before` aurora: 3 soft radial glows (cobalt top-right, cyan bottom-left, faint gold bottom) drifting for 26 s. Off for reduced motion.
+- `.glass`: faint white gradient fill, hairline border, inset top highlight, blur(10px). Used on cards, tab bar, secondary buttons. Not used over the WebGL hall.
+- `.sheen` + `PointerLight`: a blue specular highlight follows the finger/pointer over cards (`--mx/--my`).
+- `.lift`: cards rise 4 px with a cobalt shadow on hover. `.btn-glow`: gold CTA glow.
+- `.reflect` / `.reflect-sm`: `-webkit-box-reflect` glossy floor under the hero title and the about portrait (Chromium/Android).
+- `.streak`: slow lens-flare streak across the hero. `template.tsx`: `.page-in` fade/rise on every navigation.
+- UX: three-step strip on the home page (pick a video, watch in the hall, read the article), eyebrow labels on section/page headings, "all articles" back link on articles, floating bottom tab bar on phones.

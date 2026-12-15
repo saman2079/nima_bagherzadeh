@@ -13,7 +13,8 @@ export default async function WorkPage() {
   return (
     <main className="mx-auto w-full max-w-6xl px-6 py-16">
       <Reveal>
-        <h1 className="text-4xl font-bold text-text">کارها</h1>
+        <p className="text-xs tracking-[0.3em] text-cyan">FILMS</p>
+        <h1 className="mt-2 text-4xl font-bold text-text">کارها</h1>
         <p className="mt-3 text-muted">فیلم‌های کوتاه، پشت‌صحنه‌ها و ویدیوهای آموزشی.</p>
       </Reveal>
       {videos.length === 0 ? (
