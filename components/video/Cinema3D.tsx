@@ -611,6 +611,9 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
       ) : null}
       <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/80 to-transparent p-4 pt-12">
         <h1 className="text-lg font-bold md:text-xl">{video.title}</h1>
+        <p className="mt-0.5 text-xs text-accent">
+          {occupants.length > 0 ? `${(occupants.length + 1).toLocaleString("fa-IR")} نفر الان توی سالن هستند` : "الان فقط تو توی سالنی"}
+        </p>
         <p className="mt-0.5 text-sm text-muted">{video.description}</p>
         {isFile ? (
           <div className="mt-3 flex items-center gap-3">

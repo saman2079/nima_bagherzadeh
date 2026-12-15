@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Maximize2 } from "lucide-react";
 import { Poster } from "@/components/site/Poster";
 import { Cinema3D, type Occupant } from "@/components/video/Cinema3D";
+import { usePresence } from "@/components/video/usePresence";
 import { formatDuration } from "@/lib/format";
 import type { Video } from "@/lib/types";
 
@@ -18,7 +19,9 @@ export function CinemaTheater({ video }: { video: Video }) {
   const [stage, setStage] = useState<Stage>("dark");
   const [reduced, setReduced] = useState(false);
   const [use3d, setUse3d] = useState(false);
-  const [occupants, setOccupants] = useState<Occupant[]>([]);
+  const [demo, setDemo] = useState<Occupant[]>([]);
+  const live = usePresence(video.id, use3d);
+  const occupants = demo.length > 0 ? demo : live;
   const rootRef = useRef<HTMLDivElement>(null);
   const dustRef = useRef<HTMLCanvasElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -39,7 +42,7 @@ export function CinemaTheater({ video }: { video: Video }) {
     // ?demo=1 fills some seats with sample people (real visitors come with the presence phase)
     if (can3d && new URLSearchParams(window.location.search).has("demo")) {
       const colors = ["#d6a45d", "#7596b5", "#c0504d", "#5aa57b", "#9b7bd1", "#e8edf5"];
-      setOccupants([0, 2, 3, 6, 7, 9, 11, 13].map((seat, i) => ({ seat, color: colors[i % colors.length] })));
+      setDemo([0, 2, 3, 6, 7, 9, 11, 13].map((seat, i) => ({ seat, color: colors[i % colors.length] })));
     }
     if (r) {
       setStage("playing");

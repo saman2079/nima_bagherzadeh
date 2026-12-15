@@ -114,3 +114,7 @@ The 3D hall loads `public/models/hall.glb` (15 MB, owner supplied). Its layout (
 ## Uploads
 
 Vercel Blob (store `nima-videos`, env `BLOB_READ_WRITE_TOKEN` added by the store connection). Videos uploaded from the admin become provider `file` with the blob URL in `embedUrl`; they play in the 3D hall and the 2D theater.
+
+## Presence
+
+Model `Presence` (videoId, visitorId, seat, color, lastSeen), unique on (videoId, visitorId) and (videoId, seat). Only anonymous random ids; rows expire after 25s without a heartbeat.

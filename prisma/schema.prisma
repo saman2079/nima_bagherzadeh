@@ -67,3 +67,18 @@ model Setting {
   value     Json
   updatedAt DateTime @updatedAt
 }
+
+// Who is "sitting" in the cinema hall right now. Rows older than ~25s are considered gone and are
+// deleted opportunistically by /api/presence. visitorId is a random anonymous id kept in the browser.
+model Presence {
+  id        String   @id @default(cuid())
+  visitorId String
+  videoId   String
+  seat      Int
+  color     String
+  lastSeen  DateTime @default(now())
+
+  @@unique([videoId, visitorId])
+  @@unique([videoId, seat])
+  @@index([videoId, lastSeen])
+}

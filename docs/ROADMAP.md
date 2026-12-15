@@ -92,3 +92,8 @@ Stage 3b (todo):
 - [x] Film end: house lights come up, article text rolls like end credits (`?from=<slug>` + `/api/post-text/[slug]`), replay button dims the lights and restarts.
 - [x] Articles: video cards offer "watch in the hall" and "quick play beside the text"; text-only readers just read the article.
 - [ ] Credits styling pass, mobile controls polish
+
+## Cinema hall presence (phase B)
+
+- [x] `Presence` table (migration `20261215000000_presence`, hand-written), `/api/presence` heartbeat (claims a free seat 0..41 except 19, TTL 25s, colour from a hash of an anonymous browser id), `usePresence` hook polls every 6s; other visitors appear as figures in their seats, a counter shows how many are in the hall. `?demo=1` still forces sample people.
+- [ ] Polling is ~1 request / 6s / viewer; move to a realtime channel if traffic grows. Optional: names/emoji reactions.
