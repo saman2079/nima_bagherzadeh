@@ -18,6 +18,8 @@ export function Header() {
   // the cinema hall is full-screen: no navigation chrome there
   const inHall = pathname.startsWith("/watch");
 
+  if (inHall) return null; // the hall is a full-screen room: no site chrome
+
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-bg/60 backdrop-blur-xl">

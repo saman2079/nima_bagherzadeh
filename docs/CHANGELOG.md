@@ -1,5 +1,9 @@
 # Changelog (detailed, newest first)
 
+## Realistic projector hero + no chrome in the hall
+- `HeroPhoto.tsx` is now a client component with one rAF loop at 24 fps (no CSS blink): lamp strike (weak warm irregular flashes, picture stays faintly visible), then steady running with +-3% brightness noise, gate weave (<1.6 px), rare shutter dips, plus bulb hot-spot, cone, grain, one-frame dust specks and an occasional vertical scratch. Reduced motion: static.
+- Header and Footer are not rendered on `/watch/*` (`Header` returns null, `HideOnWatch` wraps the Footer).
+
 ## Hero projector portrait + hall fix
 - Bug: `(site)/template.tsx` animated `transform`, which trapped the `position: fixed` cinema hall inside the page box (footer showed under it, canvas mis-sized). `.page-in` is now opacity-only. Rule: never put transform/filter/translate on ancestors of fixed full-screen UI.
 - Removed the mirrored `.reflect` text under the hero title (looked like stray text); reflection stays only on the about portrait.

@@ -168,19 +168,8 @@ body::before {
   .reflect, .reflect-sm { -webkit-box-reflect: unset; }
 }
 
-/* Hero portrait lit by a failing projector: flickers, then settles with a faint shimmer. */
-@keyframes projector-on {
-  0% { opacity: 0; } 5% { opacity: 0; } 7% { opacity: .55; } 9% { opacity: .04; } 13% { opacity: .75; } 15% { opacity: .08; }
-  21% { opacity: 0; } 25% { opacity: .9; } 27% { opacity: .18; } 33% { opacity: .65; } 35% { opacity: .1; } 43% { opacity: 1; }
-  46% { opacity: .35; } 49% { opacity: .95; } 53% { opacity: .6; } 58% { opacity: 1; } 100% { opacity: 1; }
-}
-@keyframes projector-hum { 0%, 100% { opacity: 1; } 47% { opacity: .96; } 50% { opacity: .9; } 53% { opacity: .97; } }
-@keyframes beam-on {
-  0%, 5% { opacity: 0; } 7% { opacity: .5; } 10% { opacity: .05; } 25% { opacity: .8; } 28% { opacity: .15; } 43% { opacity: .9; } 47% { opacity: .3; } 58%, 100% { opacity: .55; }
-}
+/* Hero projector grain (the flicker itself is driven by components/site/HeroPhoto.tsx). */
 @keyframes grain-shift { 0% { transform: translate(0,0); } 25% { transform: translate(-3%,2%); } 50% { transform: translate(2%,-3%); } 75% { transform: translate(-2%,-1%); } 100% { transform: translate(3%,3%); } }
-.hero-photo { animation: projector-on 3.4s linear both, projector-hum 6s ease-in-out 3.4s infinite; }
-.hero-beam { animation: beam-on 3.4s linear both; }
-.hero-grain { animation: grain-shift 0.6s steps(4) infinite; opacity: .09; mix-blend-mode: overlay;
+.hero-grain { animation: grain-shift 0.5s steps(4) infinite; opacity: .11; mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/></filter><rect width='160' height='160' filter='url(%23n)' opacity='0.9'/></svg>"); }
-@media (prefers-reduced-motion: reduce) { .hero-photo, .hero-beam, .hero-grain { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .hero-grain { animation: none; } }
