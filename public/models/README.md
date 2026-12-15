@@ -7,3 +7,6 @@ hall.glb  (current file: "Cinema/Movie Theater interior", 15 MB, mm units, node 
 
 person.glb  (replaces the cute procedural figure)
   origin at the seat cushion, about 1.1 units tall, low-poly; the code rotates it to face the screen.
+
+Compression: hall.glb in the repo is already optimized with `python3 scripts/optimize-glb.py original.glb public/models/hall.glb`
+(dedup, 16-bit quantized positions via KHR_mesh_quantization, no UVs, merged vertices on over-detailed small objects): 15 MB -> ~5 MB.

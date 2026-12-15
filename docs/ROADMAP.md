@@ -97,3 +97,10 @@ Stage 3b (todo):
 
 - [x] `Presence` table (migration `20261215000000_presence`, hand-written), `/api/presence` heartbeat (claims a free seat 0..41 except 19, TTL 25s, colour from a hash of an anonymous browser id), `usePresence` hook polls every 6s; other visitors appear as figures in their seats, a counter shows how many are in the hall. `?demo=1` still forces sample people.
 - [ ] Polling is ~1 request / 6s / viewer; move to a realtime channel if traffic grows. Optional: names/emoji reactions.
+
+## Cinema hall v3
+
+- [x] `hall.glb` compressed 15 MB -> 5 MB (`scripts/optimize-glb.py`, no external tools). Next level would be meshopt/Draco.
+- [x] Cinema sound made clearly audible (stronger bass shelf, presence peak, dark 2.6 s reverb tail, compressor; toggle bypasses the whole chain).
+- [x] Camera walk shortened to 8 s, no head-bob, always aimed at the screen (the left-right swing was dizzy). Video starts at the half-way point of the walk.
+- [x] Player: +/-10 s, speed (0.75x-2x), volume, time labels, auto-hiding controls, keyboard (space/k, arrows, j/l, m, f, c).

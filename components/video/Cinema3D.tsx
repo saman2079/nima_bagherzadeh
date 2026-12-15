@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Maximize2, Pause, Play, Scan, SkipForward, Speaker, Volume2, VolumeX, RotateCcw, BookOpen } from "lucide-react";
+import { ArrowRight, Maximize2, Pause, Play, Scan, SkipForward, Speaker, Volume2, VolumeX, RotateCcw, BookOpen, Rewind, FastForward } from "lucide-react";
 import type { Video } from "@/lib/types";
 
 // 3D cinema hall (three.js, loaded lazily). A small room with 3 rows x 5 seats. The screen shows the video
@@ -41,6 +41,11 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
   const [muted, setMuted] = useState(false);
   const [progress, setProgress] = useState(0);
   const [loadPct, setLoadPct] = useState<number | null>(null);
+  const [time, setTime] = useState({ cur: 0, dur: 0 });
+  const [speed, setSpeed] = useState(1);
+  const [vol, setVol] = useState(1);
+  const [ui, setUi] = useState(true);
+  const uiTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isFile = video.provider === "file" && !!video.embedUrl;
 
   useEffect(() => {
@@ -99,7 +104,7 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
         v.addEventListener("ended", () => { setEnded(true); setPlaying(false); ctl.current.lights = 1; });
         v.preload = "auto";
         videoElRef.current = v;
-        v.addEventListener("timeupdate", () => setProgress(v.duration ? v.currentTime / v.duration : 0));
+        v.addEventListener("timeupdate", () => { setProgress(v.duration ? v.currentTime / v.duration : 0); setTime({ cur: v.currentTime, dur: v.duration || 0 }); });
         source = v;
       } else {
         const c = document.createElement("canvas");
@@ -347,30 +352,38 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
       window.addEventListener("pointermove", onMove);
 
       // cinema sound: low shelf, softened highs, generated room impulse (reverb), compressor
-      let audio: { wet: GainNode; low: BiquadFilterNode; high: BiquadFilterNode } | null = null;
+      let audio: { wet: GainNode; dry: GainNode; low: BiquadFilterNode; mid: BiquadFilterNode; high: BiquadFilterNode } | null = null;
       const initAudio = (v: HTMLVideoElement) => {
         if (audio) return;
         try {
           const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
           const ac = new AC();
           const src = ac.createMediaElementSource(v);
-          const low = ac.createBiquadFilter(); low.type = "lowshelf"; low.frequency.value = 140; low.gain.value = 4;
-          const high = ac.createBiquadFilter(); high.type = "highshelf"; high.frequency.value = 7000; high.gain.value = -3;
+          const low = ac.createBiquadFilter(); low.type = "lowshelf"; low.frequency.value = 110; low.gain.value = 8;
+          const mid = ac.createBiquadFilter(); mid.type = "peaking"; mid.frequency.value = 3200; mid.Q.value = 0.8; mid.gain.value = 2.5;
+          const high = ac.createBiquadFilter(); high.type = "highshelf"; high.frequency.value = 8500; high.gain.value = -5;
           const comp = ac.createDynamicsCompressor();
-          const dry = ac.createGain(); dry.gain.value = 0.9;
-          const wet = ac.createGain(); wet.gain.value = 0.32;
+          comp.threshold.value = -22; comp.ratio.value = 3.5; comp.attack.value = 0.01; comp.release.value = 0.2;
+          const dry = ac.createGain(); dry.gain.value = 0.8;
+          const wet = ac.createGain(); wet.gain.value = 0.55;
           const conv = ac.createConvolver();
-          const len = Math.floor(ac.sampleRate * 1.9);
+          // a dark 2.6 s hall tail: noise that fades out and loses its highs over time
+          const len = Math.floor(ac.sampleRate * 2.6);
           const ir = ac.createBuffer(2, len, ac.sampleRate);
           for (let ch = 0; ch < 2; ch++) {
             const d = ir.getChannelData(ch);
-            for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.8);
+            let lp = 0;
+            for (let i = 0; i < len; i++) {
+              const x = i / len;
+              lp += ((Math.random() * 2 - 1) - lp) * (0.9 - 0.8 * x);
+              d[i] = lp * Math.pow(1 - x, 2.2) * (i < ac.sampleRate * 0.02 ? i / (ac.sampleRate * 0.02) : 1);
+            }
           }
           conv.buffer = ir;
-          src.connect(low); low.connect(high); high.connect(dry); dry.connect(comp);
+          src.connect(low); low.connect(mid); mid.connect(high); high.connect(dry); dry.connect(comp);
           high.connect(conv); conv.connect(wet); wet.connect(comp);
           comp.connect(ac.destination);
-          audio = { wet, low, high };
+          audio = { wet, dry, low, mid, high };
           ac.resume().catch(() => {});
         } catch { /* no CORS / unsupported: plain sound */ }
       };
@@ -402,7 +415,7 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
         // intro walk to the seat (4s), then gentle look-around
         m.x += (m.tx - m.x) * 0.04; m.y += (m.ty - m.y) * 0.04;
         if (path) {
-          const INTRO = 10;
+          const INTRO = 8;
           const c = ctl.current;
           if (c.skip && t < INTRO) { c.skip = false; t0Shift = INTRO - t; }
           const tt = t + t0Shift;
@@ -410,11 +423,7 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
           if (u >= 1 && !introFlag) { introFlag = true; setIntroDone(true); }
           const e = u * u * (3 - 2 * u); // ease in-out
           path.getPoint(e, camera.position);
-          const walking = Math.max(0, 1 - e * 1.4);
-          camera.position.y += Math.sin(tt * 7.5) * 0.012 * walking;
-          const ahead = camera.position.clone().add(new THREE.Vector3(0, -0.15, 3));
-          const turn = Math.min(1, Math.max(0, (e - 0.2) / 0.55));
-          const aim = ahead.lerp(look, turn * turn * (3 - 2 * turn));
+          const aim = look.clone(); // always facing the screen: no yaw swings while walking
           const free = Math.min(1, Math.max(0, (u - 0.85) / 0.15));
 
           // "only the video": glide to the screen so the picture fills the view
@@ -435,9 +444,10 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
           if (hemi) hemi.intensity = 0.4 + 0.8 * houseLevel;
           if (audio) {
             const w = c.wet;
-            audio.wet.gain.value = 0.32 * w; audio.low.gain.value = 4 * w; audio.high.gain.value = -3 * w;
+            audio.wet.gain.value = 0.55 * w; audio.dry.gain.value = 1 - 0.2 * w;
+            audio.low.gain.value = 8 * w; audio.mid.gain.value = 2.5 * w; audio.high.gain.value = -5 * w;
           }
-          if (!started && t + t0Shift > INTRO * 0.85) {
+          if (!started && t + t0Shift > INTRO * 0.5) {
             started = true;
             play();
           }
@@ -514,11 +524,58 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
     };
   }, [video.embedUrl, video.id, isFile]);
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const v = videoElRef.current;
+      if (!v) return;
+      if (e.code === "Space" || e.key === "k") { e.preventDefault(); if (v.ended) ctl.current.replay(); else if (v.paused) { v.play().catch(() => {}); setPlaying(true); } else { v.pause(); setPlaying(false); } }
+      else if (e.key === "ArrowLeft" || e.key === "j") seekBy(e.key === "j" ? -10 : -5);
+      else if (e.key === "ArrowRight" || e.key === "l") seekBy(e.key === "l" ? 10 : 5);
+      else if (e.key === "m") { v.muted = !v.muted; setMuted(v.muted); }
+      else if (e.key === "f") rootRef.current?.requestFullscreen?.().catch(() => {});
+      else if (e.key === "c") { ctl.current.focus = !ctl.current.focus; setFocus(ctl.current.focus); }
+      wake();
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("pointermove", wake);
+    window.addEventListener("pointerdown", wake);
+    wake();
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("pointermove", wake);
+      window.removeEventListener("pointerdown", wake);
+      if (uiTimer.current) clearTimeout(uiTimer.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const togglePlay = () => {
     const v = videoElRef.current;
     if (!v) return;
     if (v.ended) { ctl.current.replay(); return; }
     if (v.paused) { v.play().catch(() => {}); setPlaying(true); } else { v.pause(); setPlaying(false); }
+  };
+  const seekBy = (sec: number) => {
+    const v = videoElRef.current;
+    if (v?.duration) v.currentTime = Math.min(v.duration, Math.max(0, v.currentTime + sec));
+  };
+  const cycleSpeed = () => {
+    const v = videoElRef.current;
+    const list = [1, 1.25, 1.5, 2, 0.75];
+    const next = list[(list.indexOf(speed) + 1) % list.length];
+    if (v) v.playbackRate = next;
+    setSpeed(next);
+  };
+  const setVolume = (x: number) => {
+    const v = videoElRef.current;
+    if (v) { v.volume = x; v.muted = x === 0; setMuted(v.muted); }
+    setVol(x);
+  };
+  const fmt = (x: number) => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, "0")}`;
+  const wake = () => {
+    setUi(true);
+    if (uiTimer.current) clearTimeout(uiTimer.current);
+    uiTimer.current = setTimeout(() => setUi(false), 3200);
   };
   const toggleFocus = () => {
     ctl.current.focus = !ctl.current.focus;
@@ -609,25 +666,36 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
           </div>
         </div>
       ) : null}
-      <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/80 to-transparent p-4 pt-12">
+      <div className={`absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/80 to-transparent p-4 pt-12 transition-opacity duration-500 ${ui || !playing ? "opacity-100" : "opacity-0"}`}>
         <h1 className="text-lg font-bold md:text-xl">{video.title}</h1>
         <p className="mt-0.5 text-xs text-accent">
           {occupants.length > 0 ? `${(occupants.length + 1).toLocaleString("fa-IR")} نفر الان توی سالن هستند` : "الان فقط تو توی سالنی"}
         </p>
         <p className="mt-0.5 text-sm text-muted">{video.description}</p>
         {isFile ? (
-          <div className="mt-3 flex items-center gap-3">
-            <button type="button" onClick={togglePlay} aria-label={playing ? "توقف" : "پخش"} className="rounded-full bg-bg/60 p-2 backdrop-blur hover:text-accent">
-              {playing ? <Pause size={16} /> : <Play size={16} />}
-            </button>
-            <input
-              type="range" min={0} max={1000} value={Math.round(progress * 1000)} aria-label="پیشرفت" dir="ltr"
-              onChange={(e) => { const v = videoElRef.current; if (v?.duration) v.currentTime = (Number(e.target.value) / 1000) * v.duration; }}
-              className="h-1 flex-1 accent-[var(--accent)]"
-            />
-            <button type="button" onClick={toggleMute} aria-label={muted ? "صدا" : "بی‌صدا"} className="rounded-full bg-bg/60 p-2 backdrop-blur hover:text-accent">
-              {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
-            </button>
+          <div className="mt-3 space-y-2" dir="ltr">
+            <div className="flex items-center gap-2 text-xs text-muted">
+              <span className="w-10 text-end tabular-nums">{fmt(time.cur)}</span>
+              <input
+                type="range" min={0} max={1000} value={Math.round(progress * 1000)} aria-label="پیشرفت"
+                onChange={(e) => { const v = videoElRef.current; if (v?.duration) v.currentTime = (Number(e.target.value) / 1000) * v.duration; }}
+                className="h-1 flex-1 accent-[var(--accent)]"
+              />
+              <span className="w-10 tabular-nums">{fmt(time.dur)}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <button type="button" onClick={() => seekBy(-10)} aria-label="۱۰ ثانیه عقب" className="rounded-full bg-bg/60 p-2 backdrop-blur hover:text-accent"><Rewind size={16} /></button>
+              <button type="button" onClick={togglePlay} aria-label={playing ? "توقف" : "پخش"} className="rounded-full bg-bg/60 p-2.5 backdrop-blur hover:text-accent">
+                {playing ? <Pause size={18} /> : <Play size={18} />}
+              </button>
+              <button type="button" onClick={() => seekBy(10)} aria-label="۱۰ ثانیه جلو" className="rounded-full bg-bg/60 p-2 backdrop-blur hover:text-accent"><FastForward size={16} /></button>
+              <button type="button" onClick={cycleSpeed} aria-label="سرعت" className="rounded-full bg-bg/60 px-3 py-1.5 text-xs tabular-nums backdrop-blur hover:text-accent">{speed}x</button>
+              <span className="flex-1" />
+              <input type="range" min={0} max={100} value={Math.round(vol * 100)} onChange={(e) => setVolume(Number(e.target.value) / 100)} aria-label="بلندی صدا" className="hidden h-1 w-24 accent-[var(--accent)] sm:block" />
+              <button type="button" onClick={toggleMute} aria-label={muted ? "صدا" : "بی‌صدا"} className="rounded-full bg-bg/60 p-2 backdrop-blur hover:text-accent">
+                {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+              </button>
+            </div>
           </div>
         ) : (
           <p className="mt-2 text-xs text-muted">این ویدیو نمونه است؛ تصویر روی پرده فقط یک نمایش آزمایشی از بازتاب نور است.</p>
