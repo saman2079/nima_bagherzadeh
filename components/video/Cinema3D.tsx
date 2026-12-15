@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Maximize2, Pause, Play, Scan, SkipForward, Speaker, Volume2, VolumeX, RotateCcw, BookOpen, Rewind, FastForward, Sparkles, Crosshair } from "lucide-react";
+import { ArrowRight, Maximize2, Pause, Play, Scan, SkipForward, Speaker, Volume2, VolumeX, RotateCcw, BookOpen, Rewind, FastForward, Sparkles, Crosshair, Lightbulb } from "lucide-react";
 import type { Video } from "@/lib/types";
 
 // 3D cinema hall (three.js, loaded lazily). A small room with 3 rows x 5 seats. The screen shows the video
@@ -30,7 +30,7 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
   const videoElRef = useRef<HTMLVideoElement | null>(null);
   const occRef = useRef<Occupant[]>(occupants);
   // imperative controls read every frame by the scene
-  const ctl = useRef({ focus: false, skip: false, lights: 0, wet: 1, fx: true, recenter: false, replay: () => {} });
+  const ctl = useRef({ focus: false, skip: false, lights: 0, wet: 1, fx: true, recenter: false, manual: null as number | null, replay: () => {} });
   const [focus, setFocus] = useState(false);
   const [fx, setFx] = useState(true);
   const [offCenter, setOffCenter] = useState(false);
@@ -78,11 +78,14 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
       if (disposed) return;
 
       const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      const coarse = window.matchMedia("(pointer: coarse)").matches;
+      const maxDpr = coarse ? 1.25 : 2;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.15;
       renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.shadowMap.type = THREE.PCFShadowMap;
+      renderer.shadowMap.autoUpdate = false; // refreshed every few frames in the loop
       mount.appendChild(renderer.domElement);
       renderer.domElement.style.cssText = "position:absolute;inset:0;width:100%;height:100%";
 
@@ -114,7 +117,7 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
         v.crossOrigin = "anonymous";
         v.playsInline = true;
         v.loop = false;
-        v.addEventListener("ended", () => { setEnded(true); setPlaying(false); ctl.current.lights = 1; });
+        v.addEventListener("ended", () => { setEnded(true); setPlaying(false); ctl.current.lights = 1; ctl.current.manual = null; });
         v.preload = "auto";
         videoElRef.current = v;
         v.addEventListener("loadedmetadata", () => setQuality(v.videoHeight || 0));
@@ -233,6 +236,8 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
       let faceY = 0; // figures face -z in the procedural hall, +z in the GLB hall
       let path: import("three").CatmullRomCurve3 | null = null;
       let houseBase = 0;
+      const lamps: import("three").Mesh[] = [];
+      const lampMats: { m: import("three").MeshStandardMaterial; base: import("three").Color }[] = [];
       let glowMat: import("three").MeshBasicMaterial | null = null;
       let spot: import("three").SpotLight | null = null;
       const houseLights: import("three").Light[] = [];
@@ -270,6 +275,15 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
           }
           mesh.castShadow = true;
           mesh.receiveShadow = true;
+          // ceiling lamps: own emissive material so they really switch off and on
+          let anc: import("three").Object3D | null = mesh; let isLamp = false;
+          while (anc) { if (/light|lamp/i.test(anc.name)) { isLamp = true; break; } anc = anc.parent; }
+          if (isLamp && !Array.isArray(mesh.material)) {
+            const lm = (mesh.material as import("three").MeshStandardMaterial).clone();
+            lm.emissive = new THREE.Color(0xffe0b0); lm.emissiveIntensity = 2;
+            mesh.material = lm; mesh.castShadow = false;
+            lamps.push(mesh); lampMats.push({ m: lm, base: lm.color.clone() });
+          }
           for (const mm of ms) { if (mm.envMapIntensity !== undefined) mm.envMapIntensity = 0.8; }
           if (/^wall_screen/.test(mesh.parent?.name ?? "")) mesh.visible = false; // we draw our own picture plane
         });
@@ -295,7 +309,7 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
         spot.position.set(0, 1.9, -22.463 + OZ - 0.2);
         spot.target.position.set(0, 0.2, -2.5);
         spot.castShadow = true;
-        spot.shadow.mapSize.set(1024, 1024);
+        spot.shadow.mapSize.set(512, 512);
         spot.shadow.bias = -0.0005; spot.shadow.normalBias = 0.03;
         spot.shadow.camera.near = 0.5; spot.shadow.camera.far = 14;
         scene.add(spot, spot.target);
@@ -360,7 +374,6 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
           f.position.set(p.x, p.y + 0.15, p.z - 0.05);
           f.scale.setScalar(0.01);
           f.userData.born = performance.now();
-          f.traverse((o) => { o.castShadow = true; });
           scene.add(f); figures.set(s, f);
         }
       };
@@ -411,7 +424,14 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
         const off = Math.abs(lk.ty) + Math.abs(lk.tp) > 0.1;
         if (off !== offFlag) { offFlag = off; setOffCenter(off); }
       };
-      const onUp = () => { drag = null; };
+      const ray = new THREE.Raycaster();
+      const onUp = (e: PointerEvent) => {
+        const d = drag; drag = null;
+        if (!d || e.type !== "pointerup" || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8 || !lamps.length) return;
+        const r = mount.getBoundingClientRect();
+        ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+        if (ray.intersectObjects(lamps, false).length) ctl.current.manual = (ctl.current.manual ?? ctl.current.lights) > 0.5 ? 0 : 1;
+      };
       mount.addEventListener("pointerdown", onDown);
       mount.addEventListener("pointermove", onDrag);
       mount.addEventListener("pointerup", onUp);
@@ -462,6 +482,7 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
       ctl.current.replay = () => {
         const v = videoElRef.current;
         ctl.current.lights = 0;
+        ctl.current.manual = null;
         setEnded(false);
         if (v) { v.currentTime = 0; play(); }
       };
@@ -510,7 +531,8 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
 
           // house lights: fade down while we sit, then follow ctl.lights (on when the film ends)
           if (u < 1) houseLevel = 1 - Math.min(1, Math.max(0, (e - 0.7) / 0.3));
-          else houseLevel += (c.lights - houseLevel) * 0.04;
+          else houseLevel += ((c.manual ?? c.lights) - houseLevel) * 0.06;
+          for (const lm of lampMats) { lm.m.emissiveIntensity = 0.02 + 2.4 * houseLevel; lm.m.color.copy(lm.base).multiplyScalar(0.12 + 0.88 * houseLevel); }
           for (const l of houseLights) l.intensity = 14 * houseLevel * houseBase;
           if (ambient) ambient.intensity = 0.45 + 1.05 * houseLevel;
           if (hemi) hemi.intensity = 0.4 + 0.8 * houseLevel;
@@ -541,7 +563,8 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
         const energy = (c: import("three").Color) => 0.25 + (c.r + c.g + c.b) / 3 * 1.6;
         lightL.color.lerp(avg.l, 0.2); lightR.color.lerp(avg.r, 0.2);
         lightMid.color.copy(lightL.color).lerp(lightR.color, 0.5);
-        lightL.intensity = 8 + 30 * energy(avg.l); lightR.intensity = 8 + 30 * energy(avg.r);
+        lightL.intensity = 8 + (30 + 70 * (1 - houseLevel)) * energy(avg.l); lightR.intensity = 8 + (30 + 70 * (1 - houseLevel)) * energy(avg.r);
+        if (ambient) ambient.color.set(0xffffff).lerp(lightMid.color, 0.7 * (1 - houseLevel));
         lightMid.intensity = 3 + 12 * energy(lightMid.color);
         const bm = beam.material as import("three").Material & { uniforms?: Record<string, { value: unknown }>; color?: import("three").Color };
         const beamCol = lightMid.color.clone().lerp(new THREE.Color(0xbcd0ea), 0.5);
@@ -555,15 +578,16 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
           fxApplied = ctl.current.fx;
           renderer.shadowMap.enabled = fxApplied;
           if (spot) spot.castShadow = fxApplied;
-          renderer.setPixelRatio(fxApplied ? Math.min(window.devicePixelRatio || 1, 2) : 1);
+          renderer.setPixelRatio(fxApplied ? Math.min(window.devicePixelRatio || 1, maxDpr) : 1);
           resize();
           scene.traverse((o) => { const mm = (o as import("three").Mesh).material; (Array.isArray(mm) ? mm : mm ? [mm] : []).forEach((x) => { x.needsUpdate = true; }); });
         }
+        if (frames % 4 === 0) renderer.shadowMap.needsUpdate = true;
         frames++; fpsAcc += now - lastFrame; lastFrame = now;
-        if (frames >= 90) {
+        if (frames >= 60) {
           const fps = 1000 / (fpsAcc / frames);
           frames = 0; fpsAcc = 0;
-          if (t > 6 && fps < 26 && ctl.current.fx) { ctl.current.fx = false; setFx(false); }
+          if (t > 5 && fps < 30 && ctl.current.fx) { ctl.current.fx = false; setFx(false); }
         }
 
         const arr = dustGeo.attributes.position.array as Float32Array;
@@ -685,6 +709,10 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
       else { try { o.unlock?.(); } catch { /* ignore */ } if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); }
     }
   };
+  const toggleHouse = () => {
+    const cur = ctl.current.manual ?? ctl.current.lights;
+    ctl.current.manual = cur > 0.5 ? 0 : 1;
+  };
   const toggleFx = () => {
     ctl.current.fx = !ctl.current.fx;
     setFx(ctl.current.fx);
@@ -735,6 +763,9 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
             <Crosshair size={16} /> سمت پرده
           </button>
         ) : null}
+        <button type="button" aria-label="چراغ‌های سالن" title="روشن/خاموش کردن چراغ‌ها (یا روی چراغ سقف بزن)" onClick={toggleHouse} className="rounded-full bg-bg/60 p-2.5 backdrop-blur transition hover:text-accent">
+          <Lightbulb size={16} />
+        </button>
         <button
           type="button"
           aria-label="جلوه‌های گرافیکی"
@@ -755,7 +786,7 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
         </div>
       </div>
       {ended ? (
-        <div className="absolute inset-0 z-20 flex flex-col items-center bg-black/55 backdrop-blur-[2px]">
+        <div className="absolute inset-0 z-20 flex flex-col items-center bg-black/30">
           <div className="relative w-full max-w-xl flex-1 overflow-hidden px-6 [mask-image:linear-gradient(transparent,black_12%,black_88%,transparent)]">
             {article ? (
               <div className="credits-roll space-y-5 pt-6 text-center text-lg leading-loose text-text/90">

@@ -110,3 +110,5 @@ Stage 3b (todo):
 - [x] Drag to look around (left/right/up/down) replaces pointer parallax; "سمت پرده" recenters. Picture mode (phones): fullscreen + landscape lock, picture fills the view with a soft vignette.
 - [x] Real-time shadows (spot light from the screen, shadow-casting seats/people), image-based reflections, projector beam shader, glow around the screen that follows the film colour; "جلوه‌های گرافیکی" toggle with automatic fallback below ~26 fps.
 - [x] Player: cinema-sound pill with ON/OFF label next to the controls, file quality badge (from video height), shorter info line.
+
+- [x] Hall v4.1: perf (dpr cap 1.25 on touch, 512 shadow map refreshed every 4th frame, fps fallback <30), ceiling lamps are real emissive meshes (tap a lamp or the bulb button to toggle house lights), stronger film-colour spill when lights are off, credits overlay without blur.
