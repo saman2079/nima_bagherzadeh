@@ -2,70 +2,73 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
-import { Menu, X } from "lucide-react";
+import { Clapperboard, FileText, House, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const links = [
-  { href: "/", label: "خانه" },
-  { href: "/articles", label: "مقالات" },
-  { href: "/work", label: "کارها" },
-  { href: "/about", label: "درباره" },
+  { href: "/", label: "خانه", icon: House },
+  { href: "/articles", label: "مقالات", icon: FileText },
+  { href: "/work", label: "کارها", icon: Clapperboard },
+  { href: "/about", label: "درباره", icon: User },
 ];
 
 export function Header() {
   const pathname = usePathname();
-  const [open, setOpen] = useState(false);
-
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
+  // the cinema hall is full-screen: no navigation chrome there
+  const inHall = pathname.startsWith("/watch");
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/5 bg-bg/70 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
-        <Link href="/" className="font-bold tracking-wide text-text">
-          نیما باقرزاده
-        </Link>
+    <>
+      <header className="sticky top-0 z-40 border-b border-white/5 bg-bg/70 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
+          <Link href="/" className="font-bold tracking-wide text-text">
+            نیما باقرزاده
+          </Link>
+          <nav className="hidden gap-8 md:flex" aria-label="منوی اصلی">
+            {links.map((l) => (
+              <Link
+                key={l.href}
+                href={l.href}
+                className={cn("text-sm transition-colors hover:text-text", isActive(l.href) ? "text-accent" : "text-muted")}
+              >
+                {l.label}
+              </Link>
+            ))}
+          </nav>
+        </div>
+      </header>
 
-        <nav className="hidden gap-8 md:flex" aria-label="منوی اصلی">
-          {links.map((l) => (
-            <Link
-              key={l.href}
-              href={l.href}
-              className={cn(
-                "text-sm transition-colors hover:text-text",
-                isActive(l.href) ? "text-accent" : "text-muted",
-              )}
-            >
-              {l.label}
-            </Link>
-          ))}
-        </nav>
-
-        <button
-          type="button"
-          className="text-text md:hidden"
-          onClick={() => setOpen((v) => !v)}
-          aria-label={open ? "بستن منو" : "باز کردن منو"}
-          aria-expanded={open}
+      {/* phone: floating app-style tab bar, detached from the bottom edge */}
+      {inHall ? null : (
+        <nav
+          aria-label="منوی موبایل"
+          className="fixed inset-x-4 bottom-4 z-40 mx-auto max-w-sm rounded-full border border-white/10 bg-surface/80 px-2 py-1.5 shadow-[0_8px_30px_rgba(0,0,0,0.45)] backdrop-blur-xl md:hidden"
+          style={{ marginBottom: "env(safe-area-inset-bottom)" }}
         >
-          {open ? <X className="size-6" /> : <Menu className="size-6" />}
-        </button>
-      </div>
-
-      {open ? (
-        <nav className="border-t border-white/5 px-6 py-3 md:hidden" aria-label="منوی موبایل">
-          {links.map((l) => (
-            <Link
-              key={l.href}
-              href={l.href}
-              onClick={() => setOpen(false)}
-              className={cn("block py-2", isActive(l.href) ? "text-accent" : "text-muted")}
-            >
-              {l.label}
-            </Link>
-          ))}
+          <ul className="flex items-center justify-between">
+            {links.map((l) => {
+              const active = isActive(l.href);
+              const Icon = l.icon;
+              return (
+                <li key={l.href} className="flex-1">
+                  <Link
+                    href={l.href}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "flex flex-col items-center gap-0.5 rounded-full py-1.5 text-[11px] transition-colors",
+                      active ? "text-accent" : "text-muted",
+                    )}
+                  >
+                    <Icon className={cn("size-5 transition-transform", active && "scale-110")} strokeWidth={active ? 2.4 : 1.8} />
+                    {l.label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
         </nav>
-      ) : null}
-    </header>
+      )}
+    </>
   );
 }

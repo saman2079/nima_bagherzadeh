@@ -57,3 +57,7 @@ Dark blue walls (#16263a), maroon seats (#6a1c26), curtains #3a0f14; all colour 
 ## Hall lighting (v4)
 
 Screen-coloured light drives a shadow-casting spot, glow plane and beam; CSS vignette over the canvas; accents stay gold #D6A45D, UI chips use bg/60 + backdrop blur.
+
+## Navigation
+
+Phone: no hamburger/sidebar; floating pill tab bar (icons + labels) fixed 16px above the bottom edge, hidden on /watch. Desktop keeps the top header links.

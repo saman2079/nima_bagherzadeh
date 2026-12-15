@@ -244,7 +244,7 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
         // volumetric-looking projector beam: bright at the booth, fading towards the screen and at its edges
         beam.geometry.dispose();
         beam.geometry = new THREE.ConeGeometry(2.15, 8.1, 40, 1, true);
-        beam.material = new THREE.ShaderMaterial({
+        (beam as unknown as { material: import("three").Material }).material = new THREE.ShaderMaterial({
           transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
           uniforms: { uColor: { value: new THREE.Color(0x9ab6d6) }, uOpacity: { value: 0 } },
           vertexShader: "varying float vT; varying vec3 vN; varying vec3 vV; void main(){ vT = position.y / 8.1 + 0.5; vec4 mv = modelViewMatrix * vec4(position,1.); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }",
