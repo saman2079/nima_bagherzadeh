@@ -118,3 +118,7 @@ Vercel Blob (store `nima-videos`, env `BLOB_READ_WRITE_TOKEN` added by the store
 ## Presence
 
 Model `Presence` (videoId, visitorId, seat, color, lastSeen), unique on (videoId, visitorId) and (videoId, seat). Only anonymous random ids; rows expire after 25s without a heartbeat.
+
+## Cinema hall v4 notes
+
+- Cinema3D: drag-to-look camera (no pointer parallax), picture mode = fullscreen + landscape lock on phones, spot light shadows from the screen, PMREM RoomEnvironment reflections, projector beam shader, screen glow plane, FX toggle with auto-fallback under ~26 fps, quality badge and sound pill in the player.

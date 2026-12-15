@@ -53,3 +53,7 @@ Full-viewport black room, curtains #3a0f14/#5a1820, projector beam from Haze/Acc
 ## 3D hall
 
 Dark blue walls (#16263a), maroon seats (#6a1c26), curtains #3a0f14; all colour in the room comes from the film (average screen colour -> two point lights + a ceiling light). Intro walk-in 4s.
+
+## Hall lighting (v4)
+
+Screen-coloured light drives a shadow-casting spot, glow plane and beam; CSS vignette over the canvas; accents stay gold #D6A45D, UI chips use bg/60 + backdrop blur.
