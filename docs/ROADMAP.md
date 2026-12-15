@@ -112,3 +112,4 @@ Stage 3b (todo):
 - [x] Player: cinema-sound pill with ON/OFF label next to the controls, file quality badge (from video height), shorter info line.
 
 - [x] Hall v4.1: perf (dpr cap 1.25 on touch, 512 shadow map refreshed every 4th frame, fps fallback <30), ceiling lamps are real emissive meshes (tap a lamp or the bulb button to toggle house lights), stronger film-colour spill when lights are off, credits overlay without blur.
+- [x] Hall darker when house lights are off (ambient 0.08, hemi 0.06); screen-colour spill is the main light.

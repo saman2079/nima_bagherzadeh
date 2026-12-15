@@ -534,8 +534,8 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
           else houseLevel += ((c.manual ?? c.lights) - houseLevel) * 0.06;
           for (const lm of lampMats) { lm.m.emissiveIntensity = 0.02 + 2.4 * houseLevel; lm.m.color.copy(lm.base).multiplyScalar(0.12 + 0.88 * houseLevel); }
           for (const l of houseLights) l.intensity = 14 * houseLevel * houseBase;
-          if (ambient) ambient.intensity = 0.45 + 1.05 * houseLevel;
-          if (hemi) hemi.intensity = 0.4 + 0.8 * houseLevel;
+          if (ambient) ambient.intensity = 0.08 + 1.4 * houseLevel;
+          if (hemi) hemi.intensity = 0.06 + 1.1 * houseLevel;
           if (audio) {
             const w = c.wet;
             audio.wet.gain.value = 0.55 * w; audio.dry.gain.value = 1 - 0.2 * w;
@@ -563,8 +563,8 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
         const energy = (c: import("three").Color) => 0.25 + (c.r + c.g + c.b) / 3 * 1.6;
         lightL.color.lerp(avg.l, 0.2); lightR.color.lerp(avg.r, 0.2);
         lightMid.color.copy(lightL.color).lerp(lightR.color, 0.5);
-        lightL.intensity = 8 + (30 + 70 * (1 - houseLevel)) * energy(avg.l); lightR.intensity = 8 + (30 + 70 * (1 - houseLevel)) * energy(avg.r);
-        if (ambient) ambient.color.set(0xffffff).lerp(lightMid.color, 0.7 * (1 - houseLevel));
+        lightL.intensity = 4 + (30 + 90 * (1 - houseLevel)) * energy(avg.l); lightR.intensity = 4 + (30 + 90 * (1 - houseLevel)) * energy(avg.r);
+        if (ambient) ambient.color.set(0xffffff).lerp(lightMid.color, 0.85 * (1 - houseLevel));
         lightMid.intensity = 3 + 12 * energy(lightMid.color);
         const bm = beam.material as import("three").Material & { uniforms?: Record<string, { value: unknown }>; color?: import("three").Color };
         const beamCol = lightMid.color.clone().lerp(new THREE.Color(0xbcd0ea), 0.5);
