@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Maximize2, Pause, Play, Volume2, VolumeX } from "lucide-react";
+import { ArrowRight, Maximize2, Pause, Play, Scan, SkipForward, Speaker, Volume2, VolumeX, RotateCcw, BookOpen } from "lucide-react";
 import type { Video } from "@/lib/types";
 
 // 3D cinema hall (three.js, loaded lazily). A small room with 3 rows x 5 seats. The screen shows the video
@@ -29,12 +29,28 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
   const rootRef = useRef<HTMLDivElement>(null);
   const videoElRef = useRef<HTMLVideoElement | null>(null);
   const occRef = useRef<Occupant[]>(occupants);
+  // imperative controls read every frame by the scene
+  const ctl = useRef({ focus: false, skip: false, lights: 0, wet: 1, replay: () => {} });
+  const [focus, setFocus] = useState(false);
+  const [introDone, setIntroDone] = useState(false);
+  const [cineSound, setCineSound] = useState(true);
+  const [ended, setEnded] = useState(false);
+  const [article, setArticle] = useState<{ slug: string; title: string; paragraphs: string[] } | null>(null);
   const syncRef = useRef<(() => void) | null>(null);
   const [playing, setPlaying] = useState(true);
   const [muted, setMuted] = useState(false);
   const [progress, setProgress] = useState(0);
   const [loadPct, setLoadPct] = useState<number | null>(null);
   const isFile = video.provider === "file" && !!video.embedUrl;
+
+  useEffect(() => {
+    const slug = new URLSearchParams(window.location.search).get("from");
+    if (!slug) return;
+    fetch(`/api/post-text/${encodeURIComponent(slug)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d && setArticle(d))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     occRef.current = occupants;
@@ -64,7 +80,7 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
       scene.background = new THREE.Color(0x03060b);
       scene.fog = new THREE.Fog(0x03060b, 8, 18);
       const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 60);
-      const baseFov = () => (mount.clientWidth / Math.max(1, mount.clientHeight) < 1 ? 70 : 58);
+      const baseFov = () => (mount.clientWidth / Math.max(1, mount.clientHeight) < 1 ? 58 : 46);
       const vp = seatPos(VIEWER_SEAT);
       const camHome = new THREE.Vector3(vp.x, vp.y + 1.25, vp.z + 0.1);
       camera.position.set(0, 2.4, 7.0); // intro: walk in from the door
@@ -79,7 +95,8 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
         v.src = video.embedUrl!;
         v.crossOrigin = "anonymous";
         v.playsInline = true;
-        v.loop = true;
+        v.loop = false;
+        v.addEventListener("ended", () => { setEnded(true); setPlaying(false); ctl.current.lights = 1; });
         v.preload = "auto";
         videoElRef.current = v;
         v.addEventListener("timeupdate", () => setProgress(v.duration ? v.currentTime / v.duration : 0));
@@ -223,14 +240,12 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
         });
 
         // picture plane in front of the screen box (16:9 contained in 4.07 x 1.85 m)
-        const sh = 1.85, sw = sh * 16 / 9;
+        const sw = 4.07, sh = sw * 9 / 16;
         const pic = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
-        pic.position.set(0, 1.7916, -22.463 + OZ - 0.004);
+        pic.position.set(0, 1.85, -22.463 + OZ - 0.004);
         pic.rotation.y = Math.PI; // faces -z, towards the seats
         scene.add(pic);
-        look.set(0, 1.79, -22.463 + OZ);
-        const black = new THREE.Mesh(new THREE.PlaneGeometry(4.07, 1.85), new THREE.MeshBasicMaterial({ color: 0x000000 }));
-        black.position.set(0, 1.7916, -22.463 + OZ - 0.003); black.rotation.y = Math.PI; scene.add(black);
+        look.set(0, 1.85, -22.463 + OZ);
 
         // seats: 6 rows (back to front) x 7 columns
         const cols = [-71826, -71358, -70917, -70476, -70035, -69594, -69153].map((v) => v / 1000 + OX);
@@ -331,8 +346,53 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
       const onMove = (e: PointerEvent) => { m.tx = (e.clientX / window.innerWidth - 0.5) * 2; m.ty = (e.clientY / window.innerHeight - 0.5) * 2; };
       window.addEventListener("pointermove", onMove);
 
+      // cinema sound: low shelf, softened highs, generated room impulse (reverb), compressor
+      let audio: { wet: GainNode; low: BiquadFilterNode; high: BiquadFilterNode } | null = null;
+      const initAudio = (v: HTMLVideoElement) => {
+        if (audio) return;
+        try {
+          const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+          const ac = new AC();
+          const src = ac.createMediaElementSource(v);
+          const low = ac.createBiquadFilter(); low.type = "lowshelf"; low.frequency.value = 140; low.gain.value = 4;
+          const high = ac.createBiquadFilter(); high.type = "highshelf"; high.frequency.value = 7000; high.gain.value = -3;
+          const comp = ac.createDynamicsCompressor();
+          const dry = ac.createGain(); dry.gain.value = 0.9;
+          const wet = ac.createGain(); wet.gain.value = 0.32;
+          const conv = ac.createConvolver();
+          const len = Math.floor(ac.sampleRate * 1.9);
+          const ir = ac.createBuffer(2, len, ac.sampleRate);
+          for (let ch = 0; ch < 2; ch++) {
+            const d = ir.getChannelData(ch);
+            for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.8);
+          }
+          conv.buffer = ir;
+          src.connect(low); low.connect(high); high.connect(dry); dry.connect(comp);
+          high.connect(conv); conv.connect(wet); wet.connect(comp);
+          comp.connect(ac.destination);
+          audio = { wet, low, high };
+          ac.resume().catch(() => {});
+        } catch { /* no CORS / unsupported: plain sound */ }
+      };
+      const play = () => {
+        const v = videoElRef.current;
+        if (!v) return;
+        initAudio(v);
+        v.play().then(() => setPlaying(true)).catch(() => { v.muted = true; setMuted(true); v.play().catch(() => setPlaying(false)); });
+      };
+      ctl.current.replay = () => {
+        const v = videoElRef.current;
+        ctl.current.lights = 0;
+        setEnded(false);
+        if (v) { v.currentTime = 0; play(); }
+      };
+
       const t0 = performance.now();
       let started = false;
+      let houseLevel = 1;
+      let t0Shift = 0;
+      let introFlag = false;
+      let camBlend = 0;
       let raf = 0;
       const ease = (x: number) => 1 - Math.pow(1 - x, 3);
       const frame = () => {
@@ -343,25 +403,43 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
         m.x += (m.tx - m.x) * 0.04; m.y += (m.ty - m.y) * 0.04;
         if (path) {
           const INTRO = 10;
-          const u = Math.min(1, t / INTRO);
+          const c = ctl.current;
+          if (c.skip && t < INTRO) { c.skip = false; t0Shift = INTRO - t; }
+          const tt = t + t0Shift;
+          const u = Math.min(1, tt / INTRO);
+          if (u >= 1 && !introFlag) { introFlag = true; setIntroDone(true); }
           const e = u * u * (3 - 2 * u); // ease in-out
           path.getPoint(e, camera.position);
           const walking = Math.max(0, 1 - e * 1.4);
-          camera.position.y += Math.sin(t * 7.5) * 0.012 * walking;
+          camera.position.y += Math.sin(tt * 7.5) * 0.012 * walking;
           const ahead = camera.position.clone().add(new THREE.Vector3(0, -0.15, 3));
           const turn = Math.min(1, Math.max(0, (e - 0.2) / 0.55));
           const aim = ahead.lerp(look, turn * turn * (3 - 2 * turn));
           const free = Math.min(1, Math.max(0, (u - 0.85) / 0.15));
-          camera.lookAt(aim.x + m.x * 1.6 * free, aim.y - m.y * 0.7 * free, aim.z);
-          // house lights fade while we sit down, the film starts
-          const house = 1 - Math.min(1, Math.max(0, (e - 0.7) / 0.3));
-          for (const l of houseLights) l.intensity = 14 * house * houseBase;
-          if (ambient) ambient.intensity = 0.45 + 1.05 * house;
-          if (hemi) hemi.intensity = 0.4 + 0.8 * house;
-          if (!started && t > INTRO * 0.85) {
+
+          // "only the video": glide to the screen so the picture fills the view
+          camBlend += ((c.focus && u >= 1 ? 1 : 0) - camBlend) * 0.05;
+          if (camBlend > 0.001) {
+            const vf = (camera.fov * Math.PI) / 360;
+            const hf = Math.atan(Math.tan(vf) * camera.aspect);
+            const d = Math.max((4.07 / 2) * 1.02 / Math.tan(hf), (4.07 * 9 / 16 / 2) * 1.02 / Math.tan(vf));
+            camera.position.lerp(new THREE.Vector3(0, 1.85, look.z - d), camBlend);
+          }
+          camera.lookAt(aim.x + m.x * 1.6 * free * (1 - camBlend), aim.y - m.y * 0.7 * free * (1 - camBlend), aim.z);
+
+          // house lights: fade down while we sit, then follow ctl.lights (on when the film ends)
+          if (u < 1) houseLevel = 1 - Math.min(1, Math.max(0, (e - 0.7) / 0.3));
+          else houseLevel += (c.lights - houseLevel) * 0.04;
+          for (const l of houseLights) l.intensity = 14 * houseLevel * houseBase;
+          if (ambient) ambient.intensity = 0.45 + 1.05 * houseLevel;
+          if (hemi) hemi.intensity = 0.4 + 0.8 * houseLevel;
+          if (audio) {
+            const w = c.wet;
+            audio.wet.gain.value = 0.32 * w; audio.low.gain.value = 4 * w; audio.high.gain.value = -3 * w;
+          }
+          if (!started && t + t0Shift > INTRO * 0.85) {
             started = true;
-            const v = videoElRef.current;
-            if (v) v.play().then(() => setPlaying(true)).catch(() => { v.muted = true; setMuted(true); v.play().catch(() => setPlaying(false)); });
+            play();
           }
         } else {
           const k = ease(Math.min(1, t / 4));
@@ -369,8 +447,7 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
           camera.lookAt(look.x + m.x * 2.2, look.y - m.y * 0.9, look.z);
           if (!started && t > 3) {
             started = true;
-            const v = videoElRef.current;
-            if (v) v.play().then(() => setPlaying(true)).catch(() => { v.muted = true; setMuted(true); v.play().catch(() => setPlaying(false)); });
+            play();
           }
         }
 
@@ -440,7 +517,16 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
   const togglePlay = () => {
     const v = videoElRef.current;
     if (!v) return;
+    if (v.ended) { ctl.current.replay(); return; }
     if (v.paused) { v.play().catch(() => {}); setPlaying(true); } else { v.pause(); setPlaying(false); }
+  };
+  const toggleFocus = () => {
+    ctl.current.focus = !ctl.current.focus;
+    setFocus(ctl.current.focus);
+  };
+  const toggleCineSound = () => {
+    ctl.current.wet = ctl.current.wet > 0 ? 0 : 1;
+    setCineSound(ctl.current.wet > 0);
   };
   const toggleMute = () => {
     const v = videoElRef.current;
@@ -462,6 +548,32 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
         <Link href="/work" className="flex items-center gap-2 rounded-full bg-bg/60 px-4 py-2 text-sm backdrop-blur transition hover:text-accent">
           <ArrowRight size={16} /> خروج از سالن
         </Link>
+        <div className="flex items-center gap-2">
+        {!introDone ? (
+          <button type="button" onClick={() => { ctl.current.skip = true; }} className="flex items-center gap-1.5 rounded-full bg-bg/60 px-3 py-2 text-sm backdrop-blur transition hover:text-accent">
+            <SkipForward size={16} /> رد کردن مقدمه
+          </button>
+        ) : null}
+        <button
+          type="button"
+          aria-label="فقط تصویر"
+          title="فقط تصویر"
+          onClick={toggleFocus}
+          className={`rounded-full bg-bg/60 p-2.5 backdrop-blur transition hover:text-accent ${focus ? "text-accent" : ""}`}
+        >
+          <Scan size={16} />
+        </button>
+        {isFile ? (
+          <button
+            type="button"
+            aria-label="صدای سینمایی"
+            title="صدای سینمایی"
+            onClick={toggleCineSound}
+            className={`rounded-full bg-bg/60 p-2.5 backdrop-blur transition hover:text-accent ${cineSound ? "text-accent" : ""}`}
+          >
+            <Speaker size={16} />
+          </button>
+        ) : null}
         <button
           type="button"
           aria-label="تمام‌صفحه"
@@ -470,7 +582,33 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
         >
           <Maximize2 size={16} />
         </button>
+        </div>
       </div>
+      {ended ? (
+        <div className="absolute inset-0 z-20 flex flex-col items-center bg-black/55 backdrop-blur-[2px]">
+          <div className="relative w-full max-w-xl flex-1 overflow-hidden px-6 [mask-image:linear-gradient(transparent,black_12%,black_88%,transparent)]">
+            {article ? (
+              <div className="credits-roll space-y-5 pt-6 text-center text-lg leading-loose text-text/90">
+                <p className="text-2xl font-bold text-accent">{article.title}</p>
+                {article.paragraphs.map((t, i) => <p key={i}>{t}</p>)}
+              </div>
+            ) : (
+              <p className="pt-[30vh] text-center text-xl text-text/90">{video.title}</p>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-3 p-5">
+            <button type="button" onClick={() => ctl.current.replay()} className="flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 font-medium text-bg">
+              <RotateCcw size={16} /> پخش دوباره
+            </button>
+            {article ? (
+              <Link href={`/articles/${article.slug}`} className="flex items-center gap-2 rounded-full bg-bg/70 px-5 py-2.5 backdrop-blur hover:text-accent">
+                <BookOpen size={16} /> خواندن مقاله
+              </Link>
+            ) : null}
+            <Link href="/work" className="rounded-full bg-bg/70 px-5 py-2.5 backdrop-blur hover:text-accent">خروج از سالن</Link>
+          </div>
+        </div>
+      ) : null}
       <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/80 to-transparent p-4 pt-12">
         <h1 className="text-lg font-bold md:text-xl">{video.title}</h1>
         <p className="mt-0.5 text-sm text-muted">{video.description}</p>

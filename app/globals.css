@@ -80,3 +80,8 @@ body {
   height: 0;
   pointer-events: none;
 }
+
+/* End credits in the cinema hall: article text scrolls up slowly. */
+@keyframes credits-roll { from { transform: translateY(70%); } to { transform: translateY(-105%); } }
+.credits-roll { animation: credits-roll 70s linear forwards; }
+@media (prefers-reduced-motion: reduce) { .credits-roll { animation: none; } }

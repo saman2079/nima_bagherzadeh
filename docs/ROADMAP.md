@@ -85,3 +85,10 @@ Stage 3b (todo):
 
 - [x] `@vercel/blob` installed, Blob store `nima-videos` (public, iad1) connected to the project; admin video form uploads video/poster straight from the browser (`app/api/admin/upload/route.ts` issues tokens, admin only, 1 GB max), duration read in the browser.
 - [ ] Transcoding/HLS (not done: files play as-is, so upload web-friendly H.264 mp4), cover/inline image upload in the article editor, delete unused blobs
+
+## Cinema hall v2
+
+- [x] Cinematic sound (Web Audio: bass shelf, softened highs, generated room reverb, compressor; toggle button), bigger picture plane (4.07 m wide) and narrower FOV, "only picture" button (camera glides to the screen), skip-intro button.
+- [x] Film end: house lights come up, article text rolls like end credits (`?from=<slug>` + `/api/post-text/[slug]`), replay button dims the lights and restarts.
+- [x] Articles: video cards offer "watch in the hall" and "quick play beside the text"; text-only readers just read the article.
+- [ ] Credits styling pass, mobile controls polish

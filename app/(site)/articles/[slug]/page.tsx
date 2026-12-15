@@ -60,7 +60,7 @@ export default async function ArticlePage(props: PageProps<"/articles/[slug]">) 
                 <p className="mb-3 text-sm text-haze">
                   قسمت {(i + 1).toLocaleString("fa-IR")} از {videos.length.toLocaleString("fa-IR")}
                 </p>
-                <VideoPlayer video={v} />
+                <VideoPlayer video={v} postSlug={post.slug} />
               </div>
             ))}
           </div>
