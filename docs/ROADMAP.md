@@ -115,3 +115,4 @@ Stage 3b (todo):
 - [x] Hall darker when house lights are off (ambient 0.08, hemi 0.06); screen-colour spill is the main light.
 - [x] 3D audio: L/R channels from HRTF speakers behind the screen, side signal (L-R, delayed) from rear speakers, non-directional sub, listener follows the camera (also while looking around).
 - [x] Hall v4.2: stronger 3D audio (wider speakers, louder rear, exaggerated head turn), double-tap left/right = -/+10 s, backdrop-blur removed over the canvas (perf), 2nd-stage resolution fallback, controls lower, title only when paused, smoother seek bar.
+- [x] Hall v4.3: clearer audio (direct stereo + 40% HRTF, head-turn pan), echo 0.26, tap toggles controls (touch), no 2D-curtain flash before 3D, no rolling credits (end card with replay/article/exit), info bottom sheet for description + article link.

@@ -19,6 +19,7 @@ export function CinemaTheater({ video }: { video: Video }) {
   const [stage, setStage] = useState<Stage>("dark");
   const [reduced, setReduced] = useState(false);
   const [use3d, setUse3d] = useState(false);
+  const [ready, setReady] = useState(false);
   const [demo, setDemo] = useState<Occupant[]>([]);
   const live = usePresence(video.id, use3d);
   const occupants = demo.length > 0 ? demo : live;
@@ -39,6 +40,7 @@ export function CinemaTheater({ video }: { video: Video }) {
     })();
     const can3d = !r && webgl && (video.provider === "file" || video.provider === "mock");
     setUse3d(can3d);
+    setReady(true);
     // ?demo=1 fills some seats with sample people (real visitors come with the presence phase)
     if (can3d && new URLSearchParams(window.location.search).has("demo")) {
       const colors = ["#d6a45d", "#7596b5", "#c0504d", "#5aa57b", "#9b7bd1", "#e8edf5"];
@@ -96,6 +98,8 @@ export function CinemaTheater({ video }: { video: Video }) {
     };
   }, [reduced]);
 
+  // decide 2D/3D first, so the 2D curtains never flash before the 3D hall
+  if (!ready) return <div className="fixed inset-0 z-50 bg-black" />;
   if (use3d) return <Cinema3D video={video} occupants={occupants} />;
 
   const open = stage !== "dark";

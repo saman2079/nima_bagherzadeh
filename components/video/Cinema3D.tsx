@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Maximize2, Pause, Play, Scan, SkipForward, Speaker, Volume2, VolumeX, RotateCcw, BookOpen, Rewind, FastForward, Sparkles, Crosshair, Lightbulb } from "lucide-react";
+import { ArrowRight, Maximize2, Pause, Play, Scan, SkipForward, Speaker, Volume2, VolumeX, RotateCcw, BookOpen, Rewind, FastForward, Sparkles, Crosshair, Lightbulb, Info } from "lucide-react";
 import type { Video } from "@/lib/types";
 
 // 3D cinema hall (three.js, loaded lazily). A small room with 3 rows x 5 seats. The screen shows the video
@@ -50,6 +50,8 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
   const [ui, setUi] = useState(true);
   const [flash, setFlash] = useState<{ side: "l" | "r"; id: number } | null>(null);
   const uiRef = useRef(true);
+  const toggleUiRef = useRef<() => void>(() => {});
+  const [infoOpen, setInfoOpen] = useState(false);
   uiRef.current = ui || !playing; // timeupdate re-renders only while controls are visible
   const uiTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isFile = video.provider === "file" && !!video.embedUrl;
@@ -429,12 +431,14 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
       };
       const ray = new THREE.Raycaster();
       let lastTap = { t: 0, x: 0 };
+      let tapTimer: ReturnType<typeof setTimeout> | null = null;
       const onUp = (e: PointerEvent) => {
         const d = drag; drag = null;
         if (d && e.type === "pointerup" && Math.hypot(e.clientX - d.x, e.clientY - d.y) <= 8) {
           const nowT = performance.now();
           if (nowT - lastTap.t < 320 && Math.abs(e.clientX - lastTap.x) < 80) {
             lastTap = { t: 0, x: 0 };
+            if (tapTimer) { clearTimeout(tapTimer); tapTimer = null; }
             const v = videoElRef.current; const rr = mount.getBoundingClientRect();
             if (v) {
               const right = e.clientX - rr.left > rr.width / 2;
@@ -446,10 +450,13 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
           }
           lastTap = { t: nowT, x: e.clientX };
         }
-        if (!d || e.type !== "pointerup" || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8 || !lamps.length) return;
+        if (!d || e.type !== "pointerup" || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8) return;
+        const scheduleToggle = () => { if (tapTimer) clearTimeout(tapTimer); tapTimer = setTimeout(() => toggleUiRef.current(), 340); };
+        if (!lamps.length) { scheduleToggle(); return; }
         const r = mount.getBoundingClientRect();
         ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
         if (ray.intersectObjects(lamps, false).length) ctl.current.manual = (ctl.current.manual ?? ctl.current.lights) > 0.5 ? 0 : 1;
+        else scheduleToggle();
       };
       mount.addEventListener("pointerdown", onDown);
       mount.addEventListener("pointermove", onDrag);
@@ -457,6 +464,7 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
       mount.addEventListener("pointercancel", onUp);
 
       // cinema sound: low shelf, softened highs, generated room impulse (reverb), compressor
+      let directPanRef: StereoPannerNode | null = null;
       let audio: { ac: AudioContext; wet: GainNode; dry: GainNode; low: BiquadFilterNode; mid: BiquadFilterNode; high: BiquadFilterNode } | null = null;
       const initAudio = (v: HTMLVideoElement) => {
         if (audio) return;
@@ -470,7 +478,7 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
           const comp = ac.createDynamicsCompressor();
           comp.threshold.value = -22; comp.ratio.value = 3.5; comp.attack.value = 0.01; comp.release.value = 0.2;
           const dry = ac.createGain(); dry.gain.value = 0.8;
-          const wet = ac.createGain(); wet.gain.value = 0.55;
+          const wet = ac.createGain(); wet.gain.value = 0.26;
           const conv = ac.createConvolver();
           // a dark 2.6 s hall tail: noise that fades out and loses its highs over time
           const len = Math.floor(ac.sampleRate * 2.6);
@@ -500,7 +508,13 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
           high.connect(pre); pre.connect(split);
           const spkL = mkPan(-4.2, 1.85, 3.9), spkR = mkPan(4.2, 1.85, 3.9);
           split.connect(spkL, 0); split.connect(spkR, 1);
-          spkL.connect(dry); spkR.connect(dry);
+          const hrtfMix = ac.createGain(); hrtfMix.gain.value = 0.4;
+          spkL.connect(hrtfMix); spkR.connect(hrtfMix); hrtfMix.connect(dry);
+          // clear direct stereo (headphone separation), panned against head turns
+          const directPan = ac.createStereoPanner();
+          const directGain = ac.createGain(); directGain.gain.value = 0.85;
+          pre.connect(directPan); directPan.connect(directGain); directGain.connect(dry);
+          directPanRef = directPan;
           const side = ac.createGain(); const inv = ac.createGain(); inv.gain.value = -1;
           split.connect(side, 0); split.connect(inv, 1); inv.connect(side);
           const sideLp = ac.createBiquadFilter(); sideLp.type = "lowpass"; sideLp.frequency.value = 6000;
@@ -595,8 +609,9 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
               L.forwardX.value = fw.x; L.forwardY.value = fw.y; L.forwardZ.value = fw.z;
               L.upX.value = 0; L.upY.value = 1; L.upZ.value = 0;
             }
+            if (directPanRef) directPanRef.pan.value = Math.max(-0.85, Math.min(0.85, lk.yaw * 1.1 * (1 - camBlend)));
             const w = c.wet;
-            audio.wet.gain.value = 0.55 * w; audio.dry.gain.value = 1 - 0.2 * w;
+            audio.wet.gain.value = 0.26 * w; audio.dry.gain.value = 1 - 0.2 * w;
             audio.low.gain.value = 8 * w; audio.mid.gain.value = 2.5 * w; audio.high.gain.value = -5 * w;
           }
           if (!started && t + t0Shift > INTRO * 0.5) {
@@ -718,13 +733,16 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
       wake();
     };
     window.addEventListener("keydown", onKey);
-    window.addEventListener("pointermove", wake);
-    window.addEventListener("pointerdown", wake);
+    // touch: a tap on the picture toggles the controls (handled in the canvas); mouse: movement wakes them
+    const onPtrMove = (e: PointerEvent) => { if (e.pointerType === "mouse") wake(); };
+    const onPtrDown = (e: PointerEvent) => { if (e.pointerType === "mouse" || (e.target as HTMLElement).tagName !== "CANVAS") wake(); };
+    window.addEventListener("pointermove", onPtrMove);
+    window.addEventListener("pointerdown", onPtrDown);
     wake();
     return () => {
       window.removeEventListener("keydown", onKey);
-      window.removeEventListener("pointermove", wake);
-      window.removeEventListener("pointerdown", wake);
+      window.removeEventListener("pointermove", onPtrMove);
+      window.removeEventListener("pointerdown", onPtrDown);
       if (uiTimer.current) clearTimeout(uiTimer.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -757,6 +775,10 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
     setUi(true);
     if (uiTimer.current) clearTimeout(uiTimer.current);
     uiTimer.current = setTimeout(() => setUi(false), 3200);
+  };
+  toggleUiRef.current = () => {
+    if (uiRef.current && playing) { if (uiTimer.current) clearTimeout(uiTimer.current); setUi(false); }
+    else wake();
   };
   const toggleFocus = () => {
     const next = !ctl.current.focus;
@@ -852,18 +874,9 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
         </div>
       ) : null}
       {ended ? (
-        <div className="absolute inset-0 z-20 flex flex-col items-center bg-black/30">
-          <div className="relative w-full max-w-xl flex-1 overflow-hidden px-6 [mask-image:linear-gradient(transparent,black_12%,black_88%,transparent)]">
-            {article ? (
-              <div className="credits-roll space-y-5 pt-6 text-center text-lg leading-loose text-text/90">
-                <p className="text-2xl font-bold text-accent">{article.title}</p>
-                {article.paragraphs.map((t, i) => <p key={i}>{t}</p>)}
-              </div>
-            ) : (
-              <p className="pt-[30vh] text-center text-xl text-text/90">{video.title}</p>
-            )}
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-3 p-5">
+        <div className="absolute inset-x-0 bottom-0 z-20 flex flex-col items-center gap-3 bg-gradient-to-t from-black/75 to-transparent p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-16">
+          <p className="text-sm text-muted">فیلم تمام شد</p>
+          <div className="flex flex-wrap items-center justify-center gap-3">
             <button type="button" onClick={() => ctl.current.replay()} className="flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 font-medium text-bg">
               <RotateCcw size={16} /> پخش دوباره
             </button>
@@ -873,6 +886,20 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
               </Link>
             ) : null}
             <Link href="/work" className="rounded-full bg-bg/80 px-5 py-2.5 hover:text-accent">خروج از سالن</Link>
+          </div>
+        </div>
+      ) : null}
+      {infoOpen ? (
+        <div className="absolute inset-0 z-30 flex items-end bg-black/50" onClick={() => setInfoOpen(false)}>
+          <div className="max-h-[70%] w-full overflow-y-auto rounded-t-3xl bg-surface p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]" onClick={(e) => e.stopPropagation()}>
+            <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-white/20" />
+            <h2 className="text-lg font-bold">{video.title}</h2>
+            {video.description ? <p className="mt-2 leading-8 text-muted">{video.description}</p> : null}
+            {article ? (
+              <Link href={`/articles/${article.slug}`} className="mt-4 inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 font-medium text-bg">
+                <BookOpen size={16} /> خواندن مقاله کامل
+              </Link>
+            ) : null}
           </div>
         </div>
       ) : null}
@@ -905,6 +932,7 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
               <button type="button" onClick={cycleSpeed} aria-label="سرعت" className="rounded-full bg-bg/75 px-3 py-1.5 text-xs tabular-nums hover:text-accent">{speed}x</button>
               {qLabel ? <span title="کیفیت فایل" className="rounded-full bg-bg/75 px-2.5 py-1.5 text-xs tabular-nums text-muted">{qLabel}</span> : null}
               <span className="flex-1" />
+              <button type="button" onClick={() => setInfoOpen(true)} aria-label="توضیحات" className="rounded-full bg-bg/75 p-2 hover:text-accent"><Info size={16} /></button>
               <button
                 type="button"
                 onClick={toggleCineSound}
