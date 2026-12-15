@@ -124,3 +124,5 @@ Model `Presence` (videoId, visitorId, seat, color, lastSeen), unique on (videoId
 - Cinema3D: drag-to-look camera (no pointer parallax), picture mode = fullscreen + landscape lock on phones, spot light shadows from the screen, PMREM RoomEnvironment reflections, projector beam shader, screen glow plane, FX toggle with auto-fallback under ~26 fps, quality badge and sound pill in the player.
 
 - Header.tsx: desktop top links + mobile floating bottom tab bar (Instagram/Telegram style). Footer has extra bottom padding on phones.
+
+- Look and feel: blue-hour film palette (tokens in `app/globals.css`), glass/sheen/reflection utilities, `PointerLight`, `(site)/template.tsx` page transition. See `docs/DESIGN.md` and `docs/CHANGELOG.md`.

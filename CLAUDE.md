@@ -7,6 +7,7 @@ Full context lives in `docs/`:
 - `docs/CONTEXT.md` — what we are building, stack, structure, decisions
 - `docs/ROADMAP.md` — phases and current status
 - `docs/DESIGN.md` — palette, typography, motion rules
+- `docs/CHANGELOG.md` — detailed, file-by-file change log (update with every change)
 
 ## Working rules (owner's instructions, follow strictly)
 

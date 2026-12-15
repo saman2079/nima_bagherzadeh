@@ -1,0 +1,29 @@
+# Changelog (detailed, newest first)
+
+Short status lives in `ROADMAP.md`; decisions and structure in `CONTEXT.md`; look and feel in `DESIGN.md`. This file records what changed, file by file.
+
+## Visual refresh v2: blue-hour film look (commit 232bd80)
+- `app/globals.css`: palette moved to ink navy `#050C18`, surface `#081426/#0F2240`, haze `#6FA3D8`, steel `#2F5C8F`, accent gold `#E0B070`, new tokens `electric #2F6BFF`, `cyan #5CC8FF`, `ember #E5484D`. Added `body::before` aurora, `.glass`, `.sheen`, `.lift`, `.reflect`/`.reflect-sm` (box-reflect), `.streak`, `.btn-glow`, `.page-in`; all disabled for reduced motion.
+- `components/site/PointerLight.tsx` (new, mounted in `app/(site)/layout.tsx`): pointer/finger highlight via `--mx/--my`.
+- `app/(site)/template.tsx` (new): fade/rise on every navigation.
+- `components/site/Header.tsx`: glowing brand dot; mobile tab bar uses `.glass`, active tab glows cyan.
+- `components/site/Poster.tsx`, `PostCard.tsx`, `components/video/VideoPlayer.tsx`: new tones, glass cards with sheen/lift, glowing play button.
+- `app/(site)/page.tsx`: new hero (cobalt glow, gold gradient text, reflection, streak), 3-step "how to watch" strip, eyebrow labels. Work/Articles pages got eyebrow labels, About portrait reflection, article page got a back link.
+
+## Hall v4.3 (b7eb69e)
+- `Cinema3D.tsx`: audio now = clear direct stereo (0.85) + HRTF layer (0.4) + rear surround + sub; direct path is panned against head turns (`StereoPannerNode`). Reverb wet 0.55 -> 0.26.
+- Tap on the picture toggles the controls (touch no longer wakes them); mouse movement still does. Double tap right/left = +/-10 s with a flash indicator.
+- Info button opens a bottom sheet (title, description, link to the article). Rolling credits removed; the end screen is a small bar (replay / read article / exit) over the lit hall.
+- `CinemaTheater.tsx`: shows black until 2D/3D is decided, so the old curtain screen never flashes before the 3D hall.
+
+## Hall v4.2 (5311f08) and v4.1 (8a24a25, 2797236, 01dd6d3)
+- Speakers wider (+-4.2 m), rear louder, exaggerated head turn; backdrop-blur removed over the canvas (big mobile perf cost); second fallback stage lowers pixel ratio to ~0.6 when still below 30 fps; controls lower on screen; title only when paused.
+- Ceiling lamps are real emissive meshes (nodes named like `light`), tap a lamp or the bulb button to toggle house lights; hall much darker with lights off (ambient 0.08, hemi 0.06) and film-colour spill (point lights + tinted ambient) dominates. Shadows: spot light from the screen, 512 map, refreshed every 4th frame; touch devices cap pixel ratio at 1.25; FX toggle + auto downgrade under 30 fps.
+- 3D audio first version (HRTF panners, listener follows the camera).
+
+## Hall v4 phone pass (5b516af, 30faf55)
+- Drag-to-look replaces pointer parallax, "recenter" button, picture mode = fullscreen + landscape lock on phones, shadows, reflections (RoomEnvironment), projector beam shader, glow plane, quality badge, cinema-sound pill, simpler info line.
+- Fixed a Vercel type error (ShaderMaterial assigned to a MeshBasicMaterial slot). Mobile navigation: hamburger removed, floating bottom tab bar.
+
+## Earlier
+See `ROADMAP.md` for phases 0-3 (foundation, site, data layer, admin), WebGL background, 3D hall, GLB compression, upload, presence.
