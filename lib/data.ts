@@ -95,7 +95,7 @@ export async function getVideosForPost(post: Post): Promise<Video[]> {
     .map(toVideo);
 }
 
-export type Profile = { bio: string; instagram: string };
+export type Profile = { bio: string; instagram: string; photo: string };
 
 export async function getProfile(): Promise<Profile> {
   "use cache";
@@ -107,6 +107,7 @@ export async function getProfile(): Promise<Profile> {
   return {
     bio: typeof v.bio === "string" ? v.bio : "",
     instagram: typeof v.instagram === "string" ? v.instagram : "",
+    photo: typeof v.photo === "string" ? v.photo : "",
   };
 }
 

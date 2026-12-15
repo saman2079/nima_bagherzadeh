@@ -30,10 +30,11 @@ export async function adminGetVideo(id: string) {
 
 export async function adminGetProfile() {
   const row = await getDb().setting.findUnique({ where: { key: "profile" } });
-  const v = (row?.value ?? {}) as { bio?: unknown; instagram?: unknown };
+  const v = (row?.value ?? {}) as { bio?: unknown; instagram?: unknown; photo?: unknown };
   return {
     bio: typeof v.bio === "string" ? v.bio : "",
     instagram: typeof v.instagram === "string" ? v.instagram : "",
+    photo: typeof v.photo === "string" ? v.photo : "",
   };
 }
 

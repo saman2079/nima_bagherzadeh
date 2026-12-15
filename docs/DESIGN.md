@@ -76,3 +76,6 @@ Reference: director on a blue-lit set (electric cobalt, teal haze, near-black na
 - `.reflect` / `.reflect-sm`: `-webkit-box-reflect` glossy floor under the hero title and the about portrait (Chromium/Android).
 - `.streak`: slow lens-flare streak across the hero. `template.tsx`: `.page-in` fade/rise on every navigation.
 - UX: three-step strip on the home page (pick a video, watch in the hall, read the article), eyebrow labels on section/page headings, "all articles" back link on articles, floating bottom tab bar on phones.
+
+- Hero: personal photo full-bleed behind the text, turned on by a flickering projector (3.4 s, then a faint hum), with a light cone and animated grain. Photo comes from admin Settings (`Profile.photo`).
+- Rule: no transform/filter on ancestors of fixed full-screen UI (the hall).

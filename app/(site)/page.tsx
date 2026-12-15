@@ -2,10 +2,11 @@ import Link from "next/link";
 import { Reveal } from "@/components/site/Reveal";
 import { PostCard } from "@/components/site/PostCard";
 import { VideoPlayer } from "@/components/video/VideoPlayer";
-import { getPosts, getVideos } from "@/lib/data";
+import { HeroPhoto } from "@/components/site/HeroPhoto";
+import { getPosts, getProfile, getVideos } from "@/lib/data";
 
 export default async function HomePage() {
-  const [posts, videos] = await Promise.all([getPosts(), getVideos()]);
+  const [posts, videos, profile] = await Promise.all([getPosts(), getVideos(), getProfile()]);
 
   return (
     <main>
@@ -17,6 +18,7 @@ export default async function HomePage() {
               "radial-gradient(ellipse at 72% 18%, rgba(47,107,255,0.35), transparent 58%), radial-gradient(ellipse at 12% 92%, rgba(92,200,255,0.14), transparent 55%), linear-gradient(180deg, rgba(15,34,64,0.7) 0%, #050c18 80%)",
           }}
         />
+        <HeroPhoto src={profile.photo} />
         <div className="mx-auto w-full max-w-6xl px-6 pb-24 pt-10">
           <Reveal>
             <p className="flex items-center gap-3 text-xs tracking-[0.35em] text-cyan">
@@ -24,14 +26,14 @@ export default async function HomePage() {
             </p>
           </Reveal>
           <Reveal delay={0.1}>
-            <h1 className="reflect mt-6 text-5xl font-bold leading-tight text-text md:text-7xl">
+            <h1 className="mt-6 text-5xl font-bold leading-tight text-text md:text-7xl">
               داستان‌ها رو با
               <br />
               <span className="bg-gradient-to-l from-accent via-[#f3d9a8] to-accent bg-clip-text text-transparent">نور و تصویر</span> تعریف می‌کنم.
             </h1>
           </Reveal>
           <Reveal delay={0.2}>
-            <p className="mt-12 max-w-xl text-lg text-muted">
+            <p className="mt-6 max-w-xl text-lg text-muted">
               نیما باقرزاده؛ فیلم‌ساز و فیلم‌بردار. فیلم‌ها، پشت‌صحنه‌ها و یادداشت‌هام اینجاست.
             </p>
           </Reveal>

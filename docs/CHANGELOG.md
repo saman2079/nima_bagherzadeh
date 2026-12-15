@@ -1,5 +1,10 @@
 # Changelog (detailed, newest first)
 
+## Hero projector portrait + hall fix
+- Bug: `(site)/template.tsx` animated `transform`, which trapped the `position: fixed` cinema hall inside the page box (footer showed under it, canvas mis-sized). `.page-in` is now opacity-only. Rule: never put transform/filter/translate on ancestors of fixed full-screen UI.
+- Removed the mirrored `.reflect` text under the hero title (looked like stray text); reflection stays only on the about portrait.
+- New `Profile.photo` (lib/data.ts, lib/admin-data.ts, `saveProfile` zod, `ProfileForm` with upload via FileUpload). `components/site/HeroPhoto.tsx` shows it full-bleed behind the hero with a CSS projector flicker (`.hero-photo`, `.hero-beam`, `.hero-grain` in globals.css), then a faint shimmer. Reduced motion: static.
+
 Short status lives in `ROADMAP.md`; decisions and structure in `CONTEXT.md`; look and feel in `DESIGN.md`. This file records what changed, file by file.
 
 ## Visual refresh v2: blue-hour film look (commit 232bd80)

@@ -126,3 +126,4 @@ Model `Presence` (videoId, visitorId, seat, color, lastSeen), unique on (videoId
 - Header.tsx: desktop top links + mobile floating bottom tab bar (Instagram/Telegram style). Footer has extra bottom padding on phones.
 
 - Look and feel: blue-hour film palette (tokens in `app/globals.css`), glass/sheen/reflection utilities, `PointerLight`, `(site)/template.tsx` page transition. See `docs/DESIGN.md` and `docs/CHANGELOG.md`.
+- `Setting` key `profile` now holds `{ bio, instagram, photo }`; `photo` feeds `HeroPhoto` on the home page.

@@ -185,6 +185,7 @@ export async function deleteVideo(formData: FormData) {
 const profileSchema = z.object({
   bio: z.string().trim().max(5000).default(""),
   instagram: optionalUrl,
+  photo: optionalUrl,
 });
 
 export async function saveProfile(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -192,7 +193,7 @@ export async function saveProfile(_prev: FormState, formData: FormData): Promise
   const parsed = profileSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: firstError(parsed.error) };
 
-  const value = { bio: parsed.data.bio, instagram: parsed.data.instagram ?? "" };
+  const value = { bio: parsed.data.bio, instagram: parsed.data.instagram ?? "", photo: parsed.data.photo ?? "" };
   await getDb().setting.upsert({
     where: { key: "profile" },
     create: { key: "profile", value },
