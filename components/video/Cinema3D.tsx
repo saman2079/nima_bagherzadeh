@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Maximize2, Pause, Play, Scan, SkipForward, Speaker, Volume2, VolumeX, RotateCcw, BookOpen, Rewind, FastForward } from "lucide-react";
+import { ArrowRight, Maximize2, Pause, Play, Scan, SkipForward, Speaker, Volume2, VolumeX, RotateCcw, BookOpen, Rewind, FastForward, Sparkles, Crosshair } from "lucide-react";
 import type { Video } from "@/lib/types";
 
 // 3D cinema hall (three.js, loaded lazily). A small room with 3 rows x 5 seats. The screen shows the video
@@ -30,8 +30,11 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
   const videoElRef = useRef<HTMLVideoElement | null>(null);
   const occRef = useRef<Occupant[]>(occupants);
   // imperative controls read every frame by the scene
-  const ctl = useRef({ focus: false, skip: false, lights: 0, wet: 1, replay: () => {} });
+  const ctl = useRef({ focus: false, skip: false, lights: 0, wet: 1, fx: true, recenter: false, replay: () => {} });
   const [focus, setFocus] = useState(false);
+  const [fx, setFx] = useState(true);
+  const [offCenter, setOffCenter] = useState(false);
+  const [quality, setQuality] = useState(0);
   const [introDone, setIntroDone] = useState(false);
   const [cineSound, setCineSound] = useState(true);
   const [ended, setEnded] = useState(false);
@@ -77,13 +80,23 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
       const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.1;
+      renderer.toneMappingExposure = 1.15;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       mount.appendChild(renderer.domElement);
       renderer.domElement.style.cssText = "position:absolute;inset:0;width:100%;height:100%";
 
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(0x03060b);
       scene.fog = new THREE.Fog(0x03060b, 8, 18);
+      try {
+        // soft image-based reflections on glossy parts of the hall
+        const { RoomEnvironment } = await import("three/examples/jsm/environments/RoomEnvironment.js");
+        const pm = new THREE.PMREMGenerator(renderer);
+        scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+        scene.environmentIntensity = 0.3;
+        pm.dispose();
+      } catch { /* optional */ }
       const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 60);
       const baseFov = () => (mount.clientWidth / Math.max(1, mount.clientHeight) < 1 ? 58 : 46);
       const vp = seatPos(VIEWER_SEAT);
@@ -104,6 +117,7 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
         v.addEventListener("ended", () => { setEnded(true); setPlaying(false); ctl.current.lights = 1; });
         v.preload = "auto";
         videoElRef.current = v;
+        v.addEventListener("loadedmetadata", () => setQuality(v.videoHeight || 0));
         v.addEventListener("timeupdate", () => { setProgress(v.duration ? v.currentTime / v.duration : 0); setTime({ cur: v.currentTime, dur: v.duration || 0 }); });
         source = v;
       } else {
@@ -219,13 +233,26 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
       let faceY = 0; // figures face -z in the procedural hall, +z in the GLB hall
       let path: import("three").CatmullRomCurve3 | null = null;
       let houseBase = 0;
+      let glowMat: import("three").MeshBasicMaterial | null = null;
+      let spot: import("three").SpotLight | null = null;
       const houseLights: import("three").Light[] = [];
       const ambient = scene.children.find((c) => (c as unknown as { isAmbientLight?: boolean }).isAmbientLight) as import("three").AmbientLight | undefined;
       const hemi = scene.children.find((c) => (c as unknown as { isHemisphereLight?: boolean }).isHemisphereLight) as import("three").HemisphereLight | undefined;
       if (hallModel) {
         hallMode = true;
         room.visible = false;
-        beam.visible = false;
+        // volumetric-looking projector beam: bright at the booth, fading towards the screen and at its edges
+        beam.geometry.dispose();
+        beam.geometry = new THREE.ConeGeometry(2.15, 8.1, 40, 1, true);
+        beam.material = new THREE.ShaderMaterial({
+          transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+          uniforms: { uColor: { value: new THREE.Color(0x9ab6d6) }, uOpacity: { value: 0 } },
+          vertexShader: "varying float vT; varying vec3 vN; varying vec3 vV; void main(){ vT = position.y / 8.1 + 0.5; vec4 mv = modelViewMatrix * vec4(position,1.); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }",
+          fragmentShader: "uniform vec3 uColor; uniform float uOpacity; varying float vT; varying vec3 vN; varying vec3 vV; void main(){ float edge = pow(abs(dot(normalize(vN), normalize(vV))), 1.6); gl_FragColor = vec4(uColor, uOpacity * (0.2 + 0.8 * vT) * edge); }",
+        });
+        beam.position.set(0, 2.45, 0);
+        beam.rotation.set(-Math.PI / 2, 0, 0);
+        beam.scale.set(1, 1, 0.55);
         const OX = 69.472, OZ = 26.5;
         hallModel.scene.position.set(OX, 0, OZ);
         scene.add(hallModel.scene);
@@ -241,6 +268,9 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
               (mm as { _lifted?: boolean })._lifted = true;
             }
           }
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          for (const mm of ms) { if (mm.envMapIntensity !== undefined) mm.envMapIntensity = 0.8; }
           if (/^wall_screen/.test(mesh.parent?.name ?? "")) mesh.visible = false; // we draw our own picture plane
         });
 
@@ -251,6 +281,24 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
         pic.rotation.y = Math.PI; // faces -z, towards the seats
         scene.add(pic);
         look.set(0, 1.85, -22.463 + OZ);
+        // soft glow around the picture (cheap bloom) that follows the film colour
+        const gc = document.createElement("canvas"); gc.width = gc.height = 128;
+        const gx = gc.getContext("2d")!;
+        const gg = gx.createRadialGradient(64, 64, 0, 64, 64, 64);
+        gg.addColorStop(0, "rgba(255,255,255,0.9)"); gg.addColorStop(0.45, "rgba(255,255,255,0.25)"); gg.addColorStop(1, "rgba(255,255,255,0)");
+        gx.fillStyle = gg; gx.fillRect(0, 0, 128, 128);
+        glowMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(gc), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, color: 0x7596b5, opacity: 0.5, toneMapped: false });
+        const glow = new THREE.Mesh(new THREE.PlaneGeometry(9, 5.2), glowMat);
+        glow.position.set(0, 1.85, -22.463 + OZ - 0.0035); glow.rotation.y = Math.PI; scene.add(glow);
+        // the screen as a light source that casts real shadows (seat backs, heads) towards the back of the hall
+        spot = new THREE.SpotLight(0xffffff, 90, 14, 0.95, 0.9, 1.4);
+        spot.position.set(0, 1.9, -22.463 + OZ - 0.2);
+        spot.target.position.set(0, 0.2, -2.5);
+        spot.castShadow = true;
+        spot.shadow.mapSize.set(1024, 1024);
+        spot.shadow.bias = -0.0005; spot.shadow.normalBias = 0.03;
+        spot.shadow.camera.near = 0.5; spot.shadow.camera.far = 14;
+        scene.add(spot, spot.target);
 
         // seats: 6 rows (back to front) x 7 columns
         const cols = [-71826, -71358, -70917, -70476, -70035, -69594, -69153].map((v) => v / 1000 + OX);
@@ -312,6 +360,7 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
           f.position.set(p.x, p.y + 0.15, p.z - 0.05);
           f.scale.setScalar(0.01);
           f.userData.born = performance.now();
+          f.traverse((o) => { o.castShadow = true; });
           scene.add(f); figures.set(s, f);
         }
       };
@@ -348,8 +397,25 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
       resize();
       window.addEventListener("resize", resize);
       const m = { x: 0, y: 0, tx: 0, ty: 0 };
-      const onMove = (e: PointerEvent) => { m.tx = (e.clientX / window.innerWidth - 0.5) * 2; m.ty = (e.clientY / window.innerHeight - 0.5) * 2; };
-      window.addEventListener("pointermove", onMove);
+      // drag to look around (finger or mouse): left/right and up/down, stays where you leave it
+      const lk = { yaw: 0, pitch: 0, ty: 0, tp: 0 };
+      let drag: { x: number; y: number; yaw: number; pitch: number } | null = null;
+      let offFlag = false;
+      mount.style.touchAction = "none";
+      const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
+      const onDown = (e: PointerEvent) => { drag = { x: e.clientX, y: e.clientY, yaw: lk.ty, pitch: lk.tp }; mount.setPointerCapture?.(e.pointerId); };
+      const onDrag = (e: PointerEvent) => {
+        if (!drag) return;
+        lk.ty = clamp(drag.yaw + (e.clientX - drag.x) * 0.005, -1.3, 1.3);
+        lk.tp = clamp(drag.pitch + (e.clientY - drag.y) * 0.004, -0.6, 0.6);
+        const off = Math.abs(lk.ty) + Math.abs(lk.tp) > 0.1;
+        if (off !== offFlag) { offFlag = off; setOffCenter(off); }
+      };
+      const onUp = () => { drag = null; };
+      mount.addEventListener("pointerdown", onDown);
+      mount.addEventListener("pointermove", onDrag);
+      mount.addEventListener("pointerup", onUp);
+      mount.addEventListener("pointercancel", onUp);
 
       // cinema sound: low shelf, softened highs, generated room impulse (reverb), compressor
       let audio: { wet: GainNode; dry: GainNode; low: BiquadFilterNode; mid: BiquadFilterNode; high: BiquadFilterNode } | null = null;
@@ -403,6 +469,8 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
       const t0 = performance.now();
       let started = false;
       let houseLevel = 1;
+      let fxApplied = true;
+      let frames = 0, fpsAcc = 0, lastFrame = performance.now();
       let t0Shift = 0;
       let introFlag = false;
       let camBlend = 0;
@@ -413,7 +481,8 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
         const now = performance.now(), t = (now - t0) / 1000;
 
         // intro walk to the seat (4s), then gentle look-around
-        m.x += (m.tx - m.x) * 0.04; m.y += (m.ty - m.y) * 0.04;
+        if (ctl.current.recenter) { ctl.current.recenter = false; lk.ty = 0; lk.tp = 0; if (offFlag) { offFlag = false; setOffCenter(false); } }
+        lk.yaw += (lk.ty - lk.yaw) * 0.18; lk.pitch += (lk.tp - lk.pitch) * 0.18;
         if (path) {
           const INTRO = 8;
           const c = ctl.current;
@@ -431,10 +500,13 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
           if (camBlend > 0.001) {
             const vf = (camera.fov * Math.PI) / 360;
             const hf = Math.atan(Math.tan(vf) * camera.aspect);
-            const d = Math.max((4.07 / 2) * 1.02 / Math.tan(hf), (4.07 * 9 / 16 / 2) * 1.02 / Math.tan(vf));
+            const d = Math.max((4.07 / 2) / Math.tan(hf), (4.07 * 9 / 16 / 2) / Math.tan(vf));
             camera.position.lerp(new THREE.Vector3(0, 1.85, look.z - d), camBlend);
           }
-          camera.lookAt(aim.x + m.x * 1.6 * free * (1 - camBlend), aim.y - m.y * 0.7 * free * (1 - camBlend), aim.z);
+          camera.lookAt(aim);
+          const lw = free * (1 - camBlend);
+          camera.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), lk.yaw * lw);
+          camera.rotateX(lk.pitch * lw);
 
           // house lights: fade down while we sit, then follow ctl.lights (on when the film ends)
           if (u < 1) houseLevel = 1 - Math.min(1, Math.max(0, (e - 0.7) / 0.3));
@@ -454,7 +526,7 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
         } else {
           const k = ease(Math.min(1, t / 4));
           camera.position.lerpVectors(new THREE.Vector3(0, 2.4, 7.0), camHome, k);
-          camera.lookAt(look.x + m.x * 2.2, look.y - m.y * 0.9, look.z);
+          camera.lookAt(look.x, look.y, look.z);
           if (!started && t > 3) {
             started = true;
             play();
@@ -471,7 +543,28 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
         lightMid.color.copy(lightL.color).lerp(lightR.color, 0.5);
         lightL.intensity = 8 + 30 * energy(avg.l); lightR.intensity = 8 + 30 * energy(avg.r);
         lightMid.intensity = 3 + 12 * energy(lightMid.color);
-        (beam.material as import("three").MeshBasicMaterial).color.copy(lightMid.color).lerp(new THREE.Color(0xbcd0ea), 0.5);
+        const bm = beam.material as import("three").Material & { uniforms?: Record<string, { value: unknown }>; color?: import("three").Color };
+        const beamCol = lightMid.color.clone().lerp(new THREE.Color(0xbcd0ea), 0.5);
+        if (bm.uniforms) { (bm.uniforms.uColor.value as import("three").Color).copy(beamCol); bm.uniforms.uOpacity.value = 0.1 * (1 - houseLevel); }
+        else bm.color?.copy(beamCol);
+        if (glowMat) { glowMat.color.copy(lightMid.color); glowMat.opacity = (0.25 + 0.5 * energy(lightMid.color)) * (1 - houseLevel * 0.6); }
+        if (spot) { spot.color.copy(lightMid.color); spot.intensity = 30 + 110 * energy(lightMid.color) * (1 - houseLevel * 0.7); }
+
+        // graphics quality switch (shadows + sharper resolution) and automatic fallback on slow phones
+        if (fxApplied !== ctl.current.fx) {
+          fxApplied = ctl.current.fx;
+          renderer.shadowMap.enabled = fxApplied;
+          if (spot) spot.castShadow = fxApplied;
+          renderer.setPixelRatio(fxApplied ? Math.min(window.devicePixelRatio || 1, 2) : 1);
+          resize();
+          scene.traverse((o) => { const mm = (o as import("three").Mesh).material; (Array.isArray(mm) ? mm : mm ? [mm] : []).forEach((x) => { x.needsUpdate = true; }); });
+        }
+        frames++; fpsAcc += now - lastFrame; lastFrame = now;
+        if (frames >= 90) {
+          const fps = 1000 / (fpsAcc / frames);
+          frames = 0; fpsAcc = 0;
+          if (t > 6 && fps < 26 && ctl.current.fx) { ctl.current.fx = false; setFx(false); }
+        }
 
         const arr = dustGeo.attributes.position.array as Float32Array;
         for (let i = 0; i < DUST; i++) {
@@ -501,7 +594,10 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
       cleanup = () => {
         cancelAnimationFrame(raf);
         window.removeEventListener("resize", resize);
-        window.removeEventListener("pointermove", onMove);
+        mount.removeEventListener("pointerdown", onDown);
+        mount.removeEventListener("pointermove", onDrag);
+        mount.removeEventListener("pointerup", onUp);
+        mount.removeEventListener("pointercancel", onUp);
         document.removeEventListener("visibilitychange", onVis);
         syncRef.current = null;
         scene.traverse((o) => {
@@ -578,9 +674,22 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
     uiTimer.current = setTimeout(() => setUi(false), 3200);
   };
   const toggleFocus = () => {
-    ctl.current.focus = !ctl.current.focus;
-    setFocus(ctl.current.focus);
+    const next = !ctl.current.focus;
+    ctl.current.focus = next;
+    ctl.current.recenter = true;
+    setFocus(next);
+    // on phones the picture mode goes fullscreen and asks for landscape, so the film fills the screen
+    if (window.matchMedia("(pointer: coarse)").matches) {
+      const o = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
+      if (next) rootRef.current?.requestFullscreen?.().then(() => o.lock?.("landscape")).catch(() => {});
+      else { try { o.unlock?.(); } catch { /* ignore */ } if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); }
+    }
   };
+  const toggleFx = () => {
+    ctl.current.fx = !ctl.current.fx;
+    setFx(ctl.current.fx);
+  };
+  const qLabel = quality >= 2160 ? "4K" : quality >= 1440 ? "2K" : quality > 0 ? `${quality}p` : "";
   const toggleCineSound = () => {
     ctl.current.wet = ctl.current.wet > 0 ? 0 : 1;
     setCineSound(ctl.current.wet > 0);
@@ -595,6 +704,7 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
   return (
     <div ref={rootRef} className="fixed inset-0 z-50 overflow-hidden bg-black text-text">
       <div ref={mountRef} className="absolute inset-0" />
+      <div className="pointer-events-none absolute inset-0 z-[5] [background:radial-gradient(ellipse_at_center,transparent_55%,rgba(0,0,0,0.55)_100%)]" />
       {loadPct !== null ? (
         <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-black/70 text-sm text-muted">
           <p>در حال آماده‌سازی سالن…</p>
@@ -620,17 +730,20 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
         >
           <Scan size={16} />
         </button>
-        {isFile ? (
-          <button
-            type="button"
-            aria-label="صدای سینمایی"
-            title="صدای سینمایی"
-            onClick={toggleCineSound}
-            className={`rounded-full bg-bg/60 p-2.5 backdrop-blur transition hover:text-accent ${cineSound ? "text-accent" : ""}`}
-          >
-            <Speaker size={16} />
+        {offCenter ? (
+          <button type="button" onClick={() => { ctl.current.recenter = true; }} className="flex items-center gap-1.5 rounded-full bg-bg/60 px-3 py-2 text-sm backdrop-blur transition hover:text-accent">
+            <Crosshair size={16} /> سمت پرده
           </button>
         ) : null}
+        <button
+          type="button"
+          aria-label="جلوه‌های گرافیکی"
+          title="جلوه‌های گرافیکی (سایه و بازتاب)"
+          onClick={toggleFx}
+          className={`rounded-full bg-bg/60 p-2.5 backdrop-blur transition hover:text-accent ${fx ? "text-accent" : ""}`}
+        >
+          <Sparkles size={16} />
+        </button>
         <button
           type="button"
           aria-label="تمام‌صفحه"
@@ -667,11 +780,12 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
         </div>
       ) : null}
       <div className={`absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/80 to-transparent p-4 pt-12 transition-opacity duration-500 ${ui || !playing ? "opacity-100" : "opacity-0"}`}>
-        <h1 className="text-lg font-bold md:text-xl">{video.title}</h1>
-        <p className="mt-0.5 text-xs text-accent">
-          {occupants.length > 0 ? `${(occupants.length + 1).toLocaleString("fa-IR")} نفر الان توی سالن هستند` : "الان فقط تو توی سالنی"}
+        <p className="truncate text-base font-semibold">
+          {video.title}
+          <span className="ms-2 text-xs font-normal text-accent">
+            {occupants.length > 0 ? `${(occupants.length + 1).toLocaleString("fa-IR")} نفر توی سالن` : "فقط تو توی سالنی"}
+          </span>
         </p>
-        <p className="mt-0.5 text-sm text-muted">{video.description}</p>
         {isFile ? (
           <div className="mt-3 space-y-2" dir="ltr">
             <div className="flex items-center gap-2 text-xs text-muted">
@@ -690,7 +804,17 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
               </button>
               <button type="button" onClick={() => seekBy(10)} aria-label="۱۰ ثانیه جلو" className="rounded-full bg-bg/60 p-2 backdrop-blur hover:text-accent"><FastForward size={16} /></button>
               <button type="button" onClick={cycleSpeed} aria-label="سرعت" className="rounded-full bg-bg/60 px-3 py-1.5 text-xs tabular-nums backdrop-blur hover:text-accent">{speed}x</button>
+              {qLabel ? <span title="کیفیت فایل" className="rounded-full bg-bg/60 px-2.5 py-1.5 text-xs tabular-nums text-muted backdrop-blur">{qLabel}</span> : null}
               <span className="flex-1" />
+              <button
+                type="button"
+                onClick={toggleCineSound}
+                aria-pressed={cineSound}
+                title="افکت صدای سالن سینما"
+                className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs backdrop-blur transition ${cineSound ? "bg-accent text-bg" : "bg-bg/60 text-muted hover:text-text"}`}
+              >
+                <Speaker size={14} /> صدای سینما {cineSound ? "روشن" : "خاموش"}
+              </button>
               <input type="range" min={0} max={100} value={Math.round(vol * 100)} onChange={(e) => setVolume(Number(e.target.value) / 100)} aria-label="بلندی صدا" className="hidden h-1 w-24 accent-[var(--accent)] sm:block" />
               <button type="button" onClick={toggleMute} aria-label={muted ? "صدا" : "بی‌صدا"} className="rounded-full bg-bg/60 p-2 backdrop-blur hover:text-accent">
                 {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}

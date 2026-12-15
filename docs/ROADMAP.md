@@ -104,3 +104,9 @@ Stage 3b (todo):
 - [x] Cinema sound made clearly audible (stronger bass shelf, presence peak, dark 2.6 s reverb tail, compressor; toggle bypasses the whole chain).
 - [x] Camera walk shortened to 8 s, no head-bob, always aimed at the screen (the left-right swing was dizzy). Video starts at the half-way point of the walk.
 - [x] Player: +/-10 s, speed (0.75x-2x), volume, time labels, auto-hiding controls, keyboard (space/k, arrows, j/l, m, f, c).
+
+## Cinema hall v4 (phone pass)
+
+- [x] Drag to look around (left/right/up/down) replaces pointer parallax; "سمت پرده" recenters. Picture mode (phones): fullscreen + landscape lock, picture fills the view with a soft vignette.
+- [x] Real-time shadows (spot light from the screen, shadow-casting seats/people), image-based reflections, projector beam shader, glow around the screen that follows the film colour; "جلوه‌های گرافیکی" toggle with automatic fallback below ~26 fps.
+- [x] Player: cinema-sound pill with ON/OFF label next to the controls, file quality badge (from video height), shorter info line.
