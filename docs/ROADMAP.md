@@ -114,3 +114,4 @@ Stage 3b (todo):
 - [x] Hall v4.1: perf (dpr cap 1.25 on touch, 512 shadow map refreshed every 4th frame, fps fallback <30), ceiling lamps are real emissive meshes (tap a lamp or the bulb button to toggle house lights), stronger film-colour spill when lights are off, credits overlay without blur.
 - [x] Hall darker when house lights are off (ambient 0.08, hemi 0.06); screen-colour spill is the main light.
 - [x] 3D audio: L/R channels from HRTF speakers behind the screen, side signal (L-R, delayed) from rear speakers, non-directional sub, listener follows the camera (also while looking around).
+- [x] Hall v4.2: stronger 3D audio (wider speakers, louder rear, exaggerated head turn), double-tap left/right = -/+10 s, backdrop-blur removed over the canvas (perf), 2nd-stage resolution fallback, controls lower, title only when paused, smoother seek bar.

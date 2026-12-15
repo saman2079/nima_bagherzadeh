@@ -48,6 +48,9 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
   const [speed, setSpeed] = useState(1);
   const [vol, setVol] = useState(1);
   const [ui, setUi] = useState(true);
+  const [flash, setFlash] = useState<{ side: "l" | "r"; id: number } | null>(null);
+  const uiRef = useRef(true);
+  uiRef.current = ui || !playing; // timeupdate re-renders only while controls are visible
   const uiTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isFile = video.provider === "file" && !!video.embedUrl;
 
@@ -121,7 +124,7 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
         v.preload = "auto";
         videoElRef.current = v;
         v.addEventListener("loadedmetadata", () => setQuality(v.videoHeight || 0));
-        v.addEventListener("timeupdate", () => { setProgress(v.duration ? v.currentTime / v.duration : 0); setTime({ cur: v.currentTime, dur: v.duration || 0 }); });
+        v.addEventListener("timeupdate", () => { if (!uiRef.current) return; setProgress(v.duration ? v.currentTime / v.duration : 0); setTime({ cur: v.currentTime, dur: v.duration || 0 }); });
         source = v;
       } else {
         const c = document.createElement("canvas");
@@ -425,8 +428,24 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
         if (off !== offFlag) { offFlag = off; setOffCenter(off); }
       };
       const ray = new THREE.Raycaster();
+      let lastTap = { t: 0, x: 0 };
       const onUp = (e: PointerEvent) => {
         const d = drag; drag = null;
+        if (d && e.type === "pointerup" && Math.hypot(e.clientX - d.x, e.clientY - d.y) <= 8) {
+          const nowT = performance.now();
+          if (nowT - lastTap.t < 320 && Math.abs(e.clientX - lastTap.x) < 80) {
+            lastTap = { t: 0, x: 0 };
+            const v = videoElRef.current; const rr = mount.getBoundingClientRect();
+            if (v) {
+              const right = e.clientX - rr.left > rr.width / 2;
+              v.currentTime = Math.max(0, Math.min((v.duration || 1e9), v.currentTime + (right ? 10 : -10)));
+              setFlash({ side: right ? "r" : "l", id: nowT });
+              setTimeout(() => setFlash(null), 650);
+            }
+            return;
+          }
+          lastTap = { t: nowT, x: e.clientX };
+        }
         if (!d || e.type !== "pointerup" || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8 || !lamps.length) return;
         const r = mount.getBoundingClientRect();
         ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
@@ -472,29 +491,29 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
           const mkPan = (x: number, y: number, z: number) => {
             const pn = ac.createPanner();
             pn.panningModel = "HRTF"; pn.distanceModel = "inverse";
-            pn.refDistance = 2.5; pn.rolloffFactor = 0.5; pn.maxDistance = 30;
+            pn.refDistance = 1.6; pn.rolloffFactor = 0.9; pn.maxDistance = 30;
             pn.positionX.value = x; pn.positionY.value = y; pn.positionZ.value = z;
             return pn;
           };
           const pre = ac.createGain(); pre.channelCount = 2; pre.channelCountMode = "explicit"; pre.channelInterpretation = "speakers";
           const split = ac.createChannelSplitter(2);
           high.connect(pre); pre.connect(split);
-          const spkL = mkPan(-2.4, 1.85, 3.9), spkR = mkPan(2.4, 1.85, 3.9);
+          const spkL = mkPan(-4.2, 1.85, 3.9), spkR = mkPan(4.2, 1.85, 3.9);
           split.connect(spkL, 0); split.connect(spkR, 1);
           spkL.connect(dry); spkR.connect(dry);
           const side = ac.createGain(); const inv = ac.createGain(); inv.gain.value = -1;
           split.connect(side, 0); split.connect(inv, 1); inv.connect(side);
           const sideLp = ac.createBiquadFilter(); sideLp.type = "lowpass"; sideLp.frequency.value = 6000;
           const sideDelay = ac.createDelay(0.1); sideDelay.delayTime.value = 0.022;
-          const sideGain = ac.createGain(); sideGain.gain.value = 0.9;
+          const sideGain = ac.createGain(); sideGain.gain.value = 1.8;
           side.connect(sideLp); sideLp.connect(sideDelay); sideDelay.connect(sideGain);
-          const rearL = mkPan(-3.4, 2.3, -3.9), rearR = mkPan(3.4, 2.3, -3.9);
+          const rearL = mkPan(-3.6, 2.2, -3.9), rearR = mkPan(3.6, 2.2, -3.9);
           const rearInv = ac.createGain(); rearInv.gain.value = -1;
           sideGain.connect(rearL); sideGain.connect(rearInv); rearInv.connect(rearR);
           rearL.connect(dry); rearR.connect(dry);
           // low end stays non-directional, felt in the chest like a subwoofer
           const sub = ac.createBiquadFilter(); sub.type = "lowpass"; sub.frequency.value = 130;
-          const subGain = ac.createGain(); subGain.gain.value = 0.7;
+          const subGain = ac.createGain(); subGain.gain.value = 0.9;
           pre.connect(sub); sub.connect(subGain); subGain.connect(comp);
           dry.connect(comp);
           high.connect(conv); conv.connect(wet); wet.connect(comp);
@@ -521,6 +540,7 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
       let started = false;
       let houseLevel = 1;
       let fxApplied = true;
+      let dprScale = 1;
       let frames = 0, fpsAcc = 0, lastFrame = performance.now();
       let t0Shift = 0;
       let introFlag = false;
@@ -569,6 +589,7 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
           if (audio) {
             const L = audio.ac.listener;
             const fw = camera.getWorldDirection(new THREE.Vector3());
+            fw.applyAxisAngle(new THREE.Vector3(0, 1, 0), lk.yaw * 0.9); // exaggerate head turn for the ears
             if (L.positionX) {
               L.positionX.value = camera.position.x; L.positionY.value = camera.position.y; L.positionZ.value = camera.position.z;
               L.forwardX.value = fw.x; L.forwardY.value = fw.y; L.forwardZ.value = fw.z;
@@ -624,7 +645,10 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
         if (frames >= 60) {
           const fps = 1000 / (fpsAcc / frames);
           frames = 0; fpsAcc = 0;
-          if (t > 5 && fps < 30 && ctl.current.fx) { ctl.current.fx = false; setFx(false); }
+          if (t > 5 && fps < 30) {
+            if (ctl.current.fx) { ctl.current.fx = false; setFx(false); }
+            else if (dprScale > 0.7) { dprScale -= 0.2; renderer.setPixelRatio(Math.max(0.6, dprScale)); resize(); }
+          }
         }
 
         const arr = dustGeo.attributes.position.array as Float32Array;
@@ -777,12 +801,12 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
         </div>
       ) : null}
       <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between p-4">
-        <Link href="/work" className="flex items-center gap-2 rounded-full bg-bg/60 px-4 py-2 text-sm backdrop-blur transition hover:text-accent">
+        <Link href="/work" className="flex items-center gap-2 rounded-full bg-bg/75 px-4 py-2 text-sm transition hover:text-accent">
           <ArrowRight size={16} /> خروج از سالن
         </Link>
         <div className="flex items-center gap-2">
         {!introDone ? (
-          <button type="button" onClick={() => { ctl.current.skip = true; }} className="flex items-center gap-1.5 rounded-full bg-bg/60 px-3 py-2 text-sm backdrop-blur transition hover:text-accent">
+          <button type="button" onClick={() => { ctl.current.skip = true; }} className="flex items-center gap-1.5 rounded-full bg-bg/75 px-3 py-2 text-sm transition hover:text-accent">
             <SkipForward size={16} /> رد کردن مقدمه
           </button>
         ) : null}
@@ -791,16 +815,16 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
           aria-label="فقط تصویر"
           title="فقط تصویر"
           onClick={toggleFocus}
-          className={`rounded-full bg-bg/60 p-2.5 backdrop-blur transition hover:text-accent ${focus ? "text-accent" : ""}`}
+          className={`rounded-full bg-bg/75 p-2.5 transition hover:text-accent ${focus ? "text-accent" : ""}`}
         >
           <Scan size={16} />
         </button>
         {offCenter ? (
-          <button type="button" onClick={() => { ctl.current.recenter = true; }} className="flex items-center gap-1.5 rounded-full bg-bg/60 px-3 py-2 text-sm backdrop-blur transition hover:text-accent">
+          <button type="button" onClick={() => { ctl.current.recenter = true; }} className="flex items-center gap-1.5 rounded-full bg-bg/75 px-3 py-2 text-sm transition hover:text-accent">
             <Crosshair size={16} /> سمت پرده
           </button>
         ) : null}
-        <button type="button" aria-label="چراغ‌های سالن" title="روشن/خاموش کردن چراغ‌ها (یا روی چراغ سقف بزن)" onClick={toggleHouse} className="rounded-full bg-bg/60 p-2.5 backdrop-blur transition hover:text-accent">
+        <button type="button" aria-label="چراغ‌های سالن" title="روشن/خاموش کردن چراغ‌ها (یا روی چراغ سقف بزن)" onClick={toggleHouse} className="rounded-full bg-bg/75 p-2.5 transition hover:text-accent">
           <Lightbulb size={16} />
         </button>
         <button
@@ -808,7 +832,7 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
           aria-label="جلوه‌های گرافیکی"
           title="جلوه‌های گرافیکی (سایه و بازتاب)"
           onClick={toggleFx}
-          className={`rounded-full bg-bg/60 p-2.5 backdrop-blur transition hover:text-accent ${fx ? "text-accent" : ""}`}
+          className={`rounded-full bg-bg/75 p-2.5 transition hover:text-accent ${fx ? "text-accent" : ""}`}
         >
           <Sparkles size={16} />
         </button>
@@ -816,12 +840,17 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
           type="button"
           aria-label="تمام‌صفحه"
           onClick={() => rootRef.current?.requestFullscreen?.().catch(() => {})}
-          className="rounded-full bg-bg/60 p-2.5 backdrop-blur transition hover:text-accent"
+          className="rounded-full bg-bg/75 p-2.5 transition hover:text-accent"
         >
           <Maximize2 size={16} />
         </button>
         </div>
       </div>
+      {flash ? (
+        <div key={flash.id} className={`pointer-events-none absolute top-1/2 z-10 -translate-y-1/2 rounded-full bg-black/55 px-5 py-3 text-lg font-bold tabular-nums ${flash.side === "r" ? "right-[12%]" : "left-[12%]"}`} dir="ltr">
+          {flash.side === "r" ? "+10 ⏩" : "⏪ −10"}
+        </div>
+      ) : null}
       {ended ? (
         <div className="absolute inset-0 z-20 flex flex-col items-center bg-black/30">
           <div className="relative w-full max-w-xl flex-1 overflow-hidden px-6 [mask-image:linear-gradient(transparent,black_12%,black_88%,transparent)]">
@@ -839,52 +868,54 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
               <RotateCcw size={16} /> پخش دوباره
             </button>
             {article ? (
-              <Link href={`/articles/${article.slug}`} className="flex items-center gap-2 rounded-full bg-bg/70 px-5 py-2.5 backdrop-blur hover:text-accent">
+              <Link href={`/articles/${article.slug}`} className="flex items-center gap-2 rounded-full bg-bg/80 px-5 py-2.5 hover:text-accent">
                 <BookOpen size={16} /> خواندن مقاله
               </Link>
             ) : null}
-            <Link href="/work" className="rounded-full bg-bg/70 px-5 py-2.5 backdrop-blur hover:text-accent">خروج از سالن</Link>
+            <Link href="/work" className="rounded-full bg-bg/80 px-5 py-2.5 hover:text-accent">خروج از سالن</Link>
           </div>
         </div>
       ) : null}
-      <div className={`absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/80 to-transparent p-4 pt-12 transition-opacity duration-500 ${ui || !playing ? "opacity-100" : "opacity-0"}`}>
-        <p className="truncate text-base font-semibold">
-          {video.title}
-          <span className="ms-2 text-xs font-normal text-accent">
-            {occupants.length > 0 ? `${(occupants.length + 1).toLocaleString("fa-IR")} نفر توی سالن` : "فقط تو توی سالنی"}
-          </span>
-        </p>
+      <div className={`absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/70 to-transparent px-4 pb-[max(0.4rem,env(safe-area-inset-bottom))] pt-10 transition-opacity duration-500 ${ui || !playing ? "opacity-100" : "opacity-0"}`}>
+        {!playing ? (
+          <p className="truncate text-xs text-muted">
+            {video.title}
+            <span className="ms-2 text-accent/80">
+              {occupants.length > 0 ? `${(occupants.length + 1).toLocaleString("fa-IR")} نفر توی سالن` : ""}
+            </span>
+          </p>
+        ) : null}
         {isFile ? (
           <div className="mt-3 space-y-2" dir="ltr">
             <div className="flex items-center gap-2 text-xs text-muted">
               <span className="w-10 text-end tabular-nums">{fmt(time.cur)}</span>
               <input
                 type="range" min={0} max={1000} value={Math.round(progress * 1000)} aria-label="پیشرفت"
-                onChange={(e) => { const v = videoElRef.current; if (v?.duration) v.currentTime = (Number(e.target.value) / 1000) * v.duration; }}
+                onChange={(e) => { setProgress(Number(e.target.value) / 1000); const v = videoElRef.current; if (v?.duration) v.currentTime = (Number(e.target.value) / 1000) * v.duration; }}
                 className="h-1 flex-1 accent-[var(--accent)]"
               />
               <span className="w-10 tabular-nums">{fmt(time.dur)}</span>
             </div>
             <div className="flex items-center gap-2">
-              <button type="button" onClick={() => seekBy(-10)} aria-label="۱۰ ثانیه عقب" className="rounded-full bg-bg/60 p-2 backdrop-blur hover:text-accent"><Rewind size={16} /></button>
-              <button type="button" onClick={togglePlay} aria-label={playing ? "توقف" : "پخش"} className="rounded-full bg-bg/60 p-2.5 backdrop-blur hover:text-accent">
+              <button type="button" onClick={() => seekBy(-10)} aria-label="۱۰ ثانیه عقب" className="rounded-full bg-bg/75 p-2 hover:text-accent"><Rewind size={16} /></button>
+              <button type="button" onClick={togglePlay} aria-label={playing ? "توقف" : "پخش"} className="rounded-full bg-bg/75 p-2.5 hover:text-accent">
                 {playing ? <Pause size={18} /> : <Play size={18} />}
               </button>
-              <button type="button" onClick={() => seekBy(10)} aria-label="۱۰ ثانیه جلو" className="rounded-full bg-bg/60 p-2 backdrop-blur hover:text-accent"><FastForward size={16} /></button>
-              <button type="button" onClick={cycleSpeed} aria-label="سرعت" className="rounded-full bg-bg/60 px-3 py-1.5 text-xs tabular-nums backdrop-blur hover:text-accent">{speed}x</button>
-              {qLabel ? <span title="کیفیت فایل" className="rounded-full bg-bg/60 px-2.5 py-1.5 text-xs tabular-nums text-muted backdrop-blur">{qLabel}</span> : null}
+              <button type="button" onClick={() => seekBy(10)} aria-label="۱۰ ثانیه جلو" className="rounded-full bg-bg/75 p-2 hover:text-accent"><FastForward size={16} /></button>
+              <button type="button" onClick={cycleSpeed} aria-label="سرعت" className="rounded-full bg-bg/75 px-3 py-1.5 text-xs tabular-nums hover:text-accent">{speed}x</button>
+              {qLabel ? <span title="کیفیت فایل" className="rounded-full bg-bg/75 px-2.5 py-1.5 text-xs tabular-nums text-muted">{qLabel}</span> : null}
               <span className="flex-1" />
               <button
                 type="button"
                 onClick={toggleCineSound}
                 aria-pressed={cineSound}
                 title="افکت صدای سالن سینما"
-                className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs backdrop-blur transition ${cineSound ? "bg-accent text-bg" : "bg-bg/60 text-muted hover:text-text"}`}
+                className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs transition ${cineSound ? "bg-accent text-bg" : "bg-bg/75 text-muted hover:text-text"}`}
               >
                 <Speaker size={14} /> صدای سینما {cineSound ? "روشن" : "خاموش"}
               </button>
               <input type="range" min={0} max={100} value={Math.round(vol * 100)} onChange={(e) => setVolume(Number(e.target.value) / 100)} aria-label="بلندی صدا" className="hidden h-1 w-24 accent-[var(--accent)] sm:block" />
-              <button type="button" onClick={toggleMute} aria-label={muted ? "صدا" : "بی‌صدا"} className="rounded-full bg-bg/60 p-2 backdrop-blur hover:text-accent">
+              <button type="button" onClick={toggleMute} aria-label={muted ? "صدا" : "بی‌صدا"} className="rounded-full bg-bg/75 p-2 hover:text-accent">
                 {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
               </button>
             </div>
