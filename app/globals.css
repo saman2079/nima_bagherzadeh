@@ -169,3 +169,8 @@ body::before {
 .hero-grain { opacity: .05;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/></filter><rect width='160' height='160' filter='url(%23n)' opacity='0.9'/></svg>"); }
 @media (prefers-reduced-motion: reduce) { .hero-grain { animation: none; } }
+
+/* dust motes drifting in the hero light shaft (transform only) */
+@keyframes mote { from { transform: translate3d(0, 0, 0); opacity: .15; } 50% { opacity: .6; } to { transform: translate3d(var(--dx), var(--dy), 0); opacity: .2; } }
+.mote { animation: mote var(--d, 22s) ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .mote { animation: none; opacity: .3; } }

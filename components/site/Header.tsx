@@ -22,7 +22,7 @@ export function Header() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-bg/90">
+      <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-bg">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
           <Link href="/" className="flex items-center gap-2 font-bold tracking-wide text-text">
             <span className="size-2 rounded-full bg-cyan shadow-[0_0_12px_3px_rgba(92,200,255,0.7)]" />

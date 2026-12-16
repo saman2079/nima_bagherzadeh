@@ -5,6 +5,14 @@ import { useEffect, useRef } from "react";
 // Full-bleed portrait behind the hero text, lit like a film projector instead of a CSS blink:
 // Natural lamp start: flutter while the bulb warms up (picture faintly visible), then steady light.
 // Values are written straight to the DOM from one rAF loop (opacity only, no React re-renders).
+// [left %, top %, size px, drift seconds, drift x px, drift y px]; fixed values so server and client markup match
+const MOTES: [number, number, number, number, number, number][] = [
+  [70, 10, 2, 19, -14, 10], [60, 16, 1.5, 24, 10, 14], [52, 24, 2.5, 17, -12, -8], [44, 30, 1.5, 26, 14, 12],
+  [36, 36, 2, 21, -10, 16], [28, 42, 1.5, 28, 12, -10], [66, 26, 2, 23, -16, 8], [56, 34, 1.5, 18, 9, -14],
+  [46, 42, 2.5, 27, -8, 12], [38, 50, 1.5, 20, 14, 8], [24, 48, 2, 25, -12, -12], [74, 22, 1.5, 22, 10, 12],
+  [62, 44, 2, 29, -14, 10], [50, 54, 1.5, 16, 12, -8],
+];
+
 export function HeroPhoto({ src }: { src: string }) {
   const photo = useRef<HTMLDivElement>(null);
   const warmEl = useRef<HTMLDivElement>(null);
@@ -15,7 +23,7 @@ export function HeroPhoto({ src }: { src: string }) {
     const w = warmEl.current, p = photo.current, h = hot.current, b = beam.current;
     if (!w || !p || !h || !b) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      p.style.opacity = "1"; h.style.opacity = "1"; b.style.opacity = "0.4";
+      p.style.opacity = "1"; h.style.opacity = "1"; b.style.opacity = "0.8";
       return;
     }
     // Natural lamp start: the bulb strikes, brightness climbs while it flutters (the flutter fades out as
@@ -37,8 +45,8 @@ export function HeroPhoto({ src }: { src: string }) {
       lvl = Math.max(0.14, Math.min(1, lvl));
       p.style.opacity = String(lvl);
       w.style.opacity = String(Math.max(0, 1 - base) * 0.9);
-      h.style.opacity = String(0.35 + lvl * 0.65);
-      b.style.opacity = String(Math.min(0.45, lvl * 0.45));
+      h.style.opacity = String(0.2 + lvl * 0.8);
+      b.style.opacity = String(Math.min(0.9, lvl * 0.9));
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
@@ -58,11 +66,26 @@ export function HeroPhoto({ src }: { src: string }) {
       </div>
       {/* tungsten warmth while the lamp heats up (cheaper than a per-frame CSS filter) */}
       <div ref={warmEl} className="absolute inset-0 opacity-0" style={{ background: "rgba(255,170,90,0.28)" }} />
-      {/* bulb hot-spot: the middle of a projected image is brighter than the corners */}
-      <div ref={hot} className="absolute inset-0 opacity-0" style={{ background: "radial-gradient(ellipse 60% 55% at 50% 38%, rgba(255,244,225,0.22), transparent 70%)" }} />
-      {/* faint volumetric cone from the booth */}
-      <div ref={beam} className="absolute inset-x-0 top-0 h-[75%] opacity-0 [clip-path:polygon(44%_0,56%_0,100%_100%,0_100%)]" style={{ background: "linear-gradient(180deg, rgba(210,228,255,0.16), rgba(120,190,255,0.03) 70%, transparent)" }} />
+      {/* light from the old projector booth, top right: a soft, slightly hazy shaft falling across the face */}
+      <div
+        ref={beam}
+        className="absolute inset-0 opacity-0 will-change-[opacity]"
+        style={{
+          clipPath: "polygon(97% -2%, 104% 3%, 82% 82%, -6% 50%)",
+          background: "linear-gradient(to bottom left, rgba(225,238,255,0.34) 0%, rgba(150,200,255,0.12) 55%, transparent 100%)",
+          filter: "blur(14px)",
+        }}
+      />
+      {/* where the shaft lands: a gentle highlight on the side of the face nearest the booth */}
+      <div ref={hot} className="absolute inset-0 opacity-0" style={{ background: "radial-gradient(ellipse 42% 30% at 62% 36%, rgba(235,245,255,0.16), transparent 70%)" }} />
+      {/* dust drifting slowly inside the shaft */}
+      <div aria-hidden className="absolute inset-0">
+        {MOTES.map(([x, y, sz, d, dx, dy], i) => (
+          <span key={i} className="mote absolute rounded-full bg-white/60" style={{ left: `${x}%`, top: `${y}%`, width: sz, height: sz, ["--d" as string]: `${d}s`, ["--dx" as string]: `${dx}px`, ["--dy" as string]: `${dy}px` }} />
+        ))}
+      </div>
       <div className="hero-grain absolute -inset-[10%]" />
+      <div className="absolute inset-0 bg-gradient-to-r from-bg/45 via-transparent to-transparent" />
       <div className="absolute inset-0 bg-gradient-to-t from-bg from-35% via-bg/70 via-55% to-transparent md:via-bg/55" />
     </div>
   );

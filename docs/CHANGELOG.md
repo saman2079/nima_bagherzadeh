@@ -1,5 +1,10 @@
 # Changelog (detailed, newest first)
 
+## Hero v3: old-cinema light shaft
+- Removed the centred cone and the viewfinder HUD (`ViewfinderHud.tsx` deleted): too heavy and cluttered.
+- `HeroPhoto.tsx`: a soft, slightly hazy shaft from the projector booth at the top right (clip-path + one static blur, only opacity animated by the lamp-start loop), a gentle highlight on the lit side of the face, 14 dust motes drifting inside the shaft (`.mote`, transform/opacity only), darker far side (left) for directional lighting.
+- Header is solid again (hero showed through it). Home: hero 88 svh, steps strip is one compact glass list with more space above, `pb-28` on phones so the tab bar never covers content.
+
 ## Build fix + hero layout with the real photo
 - Vercel build failed: a bad line deletion left a duplicated `return () => ...` block in `HeroPhoto.tsx` (parse error). Fixed.
 - Hero on phones: photo pinned to the top 66 % (mask fades into the page), text block starts at 50 svh so the face is never covered; title 2.25 rem. Desktop keeps the full-bleed portrait with a left-fading mask.

@@ -3,15 +3,14 @@ import { Reveal } from "@/components/site/Reveal";
 import { PostCard } from "@/components/site/PostCard";
 import { VideoPlayer } from "@/components/video/VideoPlayer";
 import { HeroPhoto } from "@/components/site/HeroPhoto";
-import { ViewfinderHud } from "@/components/site/ViewfinderHud";
 import { getPosts, getProfile, getVideos } from "@/lib/data";
 
 export default async function HomePage() {
   const [posts, videos, profile] = await Promise.all([getPosts(), getVideos(), getProfile()]);
 
   return (
-    <main>
-      <section className="relative isolate flex min-h-[92svh] items-end overflow-hidden">
+    <main className="pb-28 md:pb-0">
+      <section className="relative isolate flex min-h-[88svh] items-end overflow-hidden">
         <div
           className="absolute inset-0 -z-20"
           style={{
@@ -20,7 +19,6 @@ export default async function HomePage() {
           }}
         />
         <HeroPhoto src={profile.photo} />
-        <ViewfinderHud />
         <div className="mx-auto w-full max-w-6xl px-8 pb-16 pt-[50svh] md:pb-24 md:pt-28">
           <Reveal>
             <p className="flex items-center gap-3 text-[11px] tracking-[0.28em] text-cyan">
@@ -50,19 +48,19 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section className="mx-auto w-full max-w-6xl px-6 pb-4">
+      <section className="mx-auto w-full max-w-6xl px-6 pb-6 pt-12 md:pt-16">
         <Reveal>
-          <ol className="grid gap-3 md:grid-cols-3">
+          <ol className="glass divide-y divide-white/[0.06] rounded-3xl md:grid md:grid-cols-3 md:divide-x md:divide-y-0 md:divide-x-reverse">
             {[
               ["۱", "یه ویدیو انتخاب کن", "از بخش کارها یا از داخل مقاله‌ها."],
               ["۲", "تو سالن سینما ببین", "وارد سالن میشی و فیلم روی پرده پخش میشه."],
               ["۳", "مقاله‌ش رو بخون", "هر ویدیو یه یادداشت کامل کنارش داره."],
             ].map(([n, t, d]) => (
-              <li key={n} className="glass sheen flex items-start gap-4 rounded-2xl p-4">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-electric/20 font-bold text-cyan">{n}</span>
+              <li key={n} className="flex items-center gap-4 px-5 py-4">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-electric/20 text-sm font-bold text-cyan">{n}</span>
                 <div>
-                  <p className="font-semibold text-text">{t}</p>
-                  <p className="text-sm text-muted">{d}</p>
+                  <p className="text-[15px] font-semibold text-text">{t}</p>
+                  <p className="text-[13px] leading-6 text-muted">{d}</p>
                 </div>
               </li>
             ))}
