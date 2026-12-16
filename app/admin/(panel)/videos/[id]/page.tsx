@@ -4,6 +4,7 @@ import { deleteVideo } from "@/app/admin/actions";
 import { ConfirmButton } from "@/components/admin/ConfirmButton";
 import { VideoForm } from "@/components/admin/VideoForm";
 import { btnDanger } from "@/components/admin/ui";
+import { parseQualities } from "@/lib/data";
 import { adminGetVideo } from "@/lib/admin-data";
 import { requireAdmin } from "@/lib/auth";
 
@@ -31,6 +32,7 @@ export default async function EditVideoPage(props: PageProps<"/admin/videos/[id]
           posterUrl: v.posterUrl ?? "",
           tone: v.tone,
           isPublished: v.isPublished,
+          qualities: parseQualities(v.qualities),
         }}
       />
       <form action={deleteVideo} className="border-t border-steel/30 pt-6">

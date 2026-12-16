@@ -29,6 +29,13 @@ function toPost(row: PostRow): Post {
   };
 }
 
+export function parseQualities(v: unknown): { label: string; url: string }[] {
+  if (!Array.isArray(v)) return [];
+  return v
+    .filter((q): q is { label: string; url: string } => !!q && typeof q.label === "string" && typeof q.url === "string" && q.url !== "")
+    .map((q) => ({ label: q.label, url: q.url }));
+}
+
 function toVideo(row: VideoRow): Video {
   return {
     id: row.id,
@@ -40,6 +47,7 @@ function toVideo(row: VideoRow): Video {
     provider: row.provider,
     providerId: row.providerId,
     embedUrl: row.embedUrl,
+    qualities: parseQualities(row.qualities),
   };
 }
 

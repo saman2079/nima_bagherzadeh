@@ -16,6 +16,7 @@ export type VideoFormData = {
   posterUrl: string;
   tone: number;
   isPublished: boolean;
+  qualities: { label: string; url: string }[];
 };
 
 export function VideoForm({ initial }: { initial: VideoFormData }) {
@@ -25,6 +26,9 @@ export function VideoForm({ initial }: { initial: VideoFormData }) {
   const [posterUrl, setPosterUrl] = useState(initial.posterUrl);
   const [minutes, setMinutes] = useState(initial.minutes);
   const [seconds, setSeconds] = useState(initial.seconds);
+  const [quals, setQuals] = useState(initial.qualities);
+  const setQ = (i: number, patch: Partial<{ label: string; url: string }>) =>
+    setQuals((q) => q.map((x, k) => (k === i ? { ...x, ...patch } : x)));
 
   // read the duration from the chosen file in the browser, so the admin does not type it
   const readDuration = (file: File) => {
@@ -83,6 +87,29 @@ export function VideoForm({ initial }: { initial: VideoFormData }) {
         onFile={readDuration}
         onDone={(url) => { setEmbedUrl(url); setProvider("file"); }}
       />
+      <div className="space-y-3 rounded-xl border border-steel/30 p-4">
+        <p className="text-sm text-muted">
+          کیفیت‌های دیگر همین فیلم (اختیاری). فایل بالا «اصلی» حساب می‌شود؛ اگر نسخه‌های سبک‌تر (مثلاً 480p و 720p) هم آپلود کنی، بیننده می‌تواند کیفیت را عوض کند و حالت «خودکار» بر اساس نت و صفحه یکی را انتخاب می‌کند.
+        </p>
+        <input type="hidden" name="qualities" value={JSON.stringify(quals.filter((q) => q.url))} />
+        {quals.map((q, i) => (
+          <div key={i} className="space-y-2 rounded-lg bg-white/[0.03] p-3">
+            <div className="flex gap-2">
+              <select value={q.label} onChange={(e) => setQ(i, { label: e.target.value })} className={input} dir="ltr">
+                {["360p", "480p", "720p", "1080p", "2K", "4K"].map((l) => <option key={l}>{l}</option>)}
+              </select>
+              <input value={q.url} onChange={(e) => setQ(i, { url: e.target.value })} dir="ltr" placeholder="https://…" className={input} />
+              <button type="button" onClick={() => setQuals((x) => x.filter((_, k) => k !== i))} className="px-2 text-red-300">حذف</button>
+            </div>
+            <FileUpload accept="video/mp4,video/webm" label={`آپلود نسخه ${q.label}`} onDone={(url) => setQ(i, { url })} />
+          </div>
+        ))}
+        {quals.length < 6 ? (
+          <button type="button" onClick={() => setQuals((x) => [...x, { label: "720p", url: "" }])} className="text-sm text-haze hover:text-text">
+            + افزودن کیفیت
+          </button>
+        ) : null}
+      </div>
       <label className="block space-y-1.5">
         <span className="text-sm text-muted">آدرس پوستر (اختیاری)</span>
         <input name="posterUrl" value={posterUrl} onChange={(e) => setPosterUrl(e.target.value)} dir="ltr" placeholder="https://…" className={input} />

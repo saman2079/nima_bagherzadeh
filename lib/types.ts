@@ -11,6 +11,7 @@ export type Video = {
   provider: string;
   providerId: string;
   embedUrl: string | null;
+  qualities?: { label: string; url: string }[];
 };
 
 export type Post = {

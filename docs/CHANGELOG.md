@@ -1,5 +1,10 @@
 # Changelog (detailed, newest first)
 
+## Real video quality switching + cleaner room sound
+- DB: `Video.qualities Json?` (`[{label,url}]`), hand-written migration `20261217000000_video_qualities`. `lib/data.ts` `parseQualities`, `Video.qualities?`, admin `VideoForm` has an "other qualities" editor (label + URL + upload per rendition), `saveVideo` validates with zod.
+- `Cinema3D.tsx`: quality button (shown when renditions exist) opens a menu: Auto / each rendition / Original. Switching swaps `video.src` and restores position and play state. Auto picks the biggest rendition that fits screen size and connection (`navigator.connection`, save-data). Without renditions the chip only shows the detected height. Real switching needs the admin to upload several encodes (no server-side transcoding yet).
+- Audio: reverb wet 0.26 -> 0.34 but cleaner: 28 ms pre-delay, wet high-passed at 220 Hz and low-passed at 6.5 kHz, decorrelated stereo IR with a 30 ms build-up (2.2 s), highshelf cut -5 -> -3 dB, compressor ratio 3.5 -> 2.6 (less pumping, better quality).
+
 ## Hero v4: the cone reveals the face
 - Earlier clip-path + blur beam had hard edges (blur is clipped by clip-path) and missed the face. `HeroPhoto.tsx` rewritten: the portrait is stacked twice, a dim copy (0.22, the room in the dark) and a bright copy visible only through a soft conic mask from the top-right corner (the cone). Lamp start flutters the cone on (opacity only), so the face appears out of the dark where the light falls. Haze layer uses the same mask; dust motes are placed inside the cone. Removed the white warm overlay / hot-spot.
 

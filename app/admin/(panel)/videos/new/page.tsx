@@ -10,7 +10,7 @@ export default async function NewVideoPage() {
     <main className="space-y-6">
       <h1 className="text-2xl font-bold">ویدیوی جدید</h1>
       <VideoForm
-        initial={{ title: "", description: "", minutes: 0, seconds: 0, provider: "embed", embedUrl: "", posterUrl: "", tone: 0, isPublished: true }}
+        initial={{ title: "", description: "", minutes: 0, seconds: 0, provider: "embed", embedUrl: "", posterUrl: "", tone: 0, isPublished: true, qualities: [] }}
       />
     </main>
   );

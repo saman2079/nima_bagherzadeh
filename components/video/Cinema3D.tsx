@@ -15,6 +15,20 @@ export type Occupant = { seat: number; color: string };
 
 const COLS = 5;
 const ROWS = 3;
+const labelHeight = (l: string) => (/4k/i.test(l) ? 2160 : /2k/i.test(l) ? 1440 : parseInt(l) || 0);
+
+// "Auto": the biggest rendition that fits the screen and the connection (original file if there are no renditions).
+function autoPick(video: { embedUrl: string | null; qualities?: { label: string; url: string }[] }): string {
+  const list = (video.qualities ?? []).slice().sort((a, b) => labelHeight(a.label) - labelHeight(b.label));
+  if (list.length === 0) return video.embedUrl!;
+  const nav = navigator as Navigator & { connection?: { downlink?: number; saveData?: boolean } };
+  const slow = nav.connection?.saveData || (nav.connection?.downlink ?? 10) < 2.5;
+  const px = Math.max(window.innerWidth, window.innerHeight) * (window.devicePixelRatio || 1);
+  const target = slow ? 480 : px >= 2400 ? 1080 : 720;
+  const fit = list.filter((q) => labelHeight(q.label) <= target);
+  return (fit.length ? fit[fit.length - 1] : list[0]).url;
+}
+
 export const VIEWER_SEAT = 12; // back row, middle
 export const SEAT_COUNT = COLS * ROWS;
 
@@ -30,11 +44,13 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
   const videoElRef = useRef<HTMLVideoElement | null>(null);
   const occRef = useRef<Occupant[]>(occupants);
   // imperative controls read every frame by the scene
-  const ctl = useRef({ focus: false, skip: false, lights: 0, wet: 1, fx: true, recenter: false, manual: null as number | null, replay: () => {} });
+  const ctl = useRef({ focus: false, skip: false, lights: 0, wet: 1, fx: true, recenter: false, manual: null as number | null, replay: () => {}, setSrc: (_url: string) => {} });
   const [focus, setFocus] = useState(false);
   const [fx, setFx] = useState(true);
   const [offCenter, setOffCenter] = useState(false);
   const [quality, setQuality] = useState(0);
+  const [qOpen, setQOpen] = useState(false);
+  const [qSel, setQSel] = useState<string>("auto");
   const [introDone, setIntroDone] = useState(false);
   const [cineSound, setCineSound] = useState(true);
   const [ended, setEnded] = useState(false);
@@ -118,7 +134,13 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
       let drawDemo: ((t: number) => void) | null = null;
       if (isFile) {
         const v = document.createElement("video");
-        v.src = video.embedUrl!;
+        v.src = autoPick(video);
+        // switching quality keeps the position and the play state
+        ctl.current.setSrc = (url: string) => {
+          const t = v.currentTime, was = !v.paused && !v.ended;
+          v.src = url;
+          v.addEventListener("loadedmetadata", () => { v.currentTime = t; if (was) v.play().catch(() => {}); }, { once: true });
+        };
         v.crossOrigin = "anonymous";
         v.playsInline = true;
         v.loop = false;
@@ -474,22 +496,23 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
           const src = ac.createMediaElementSource(v);
           const low = ac.createBiquadFilter(); low.type = "lowshelf"; low.frequency.value = 110; low.gain.value = 8;
           const mid = ac.createBiquadFilter(); mid.type = "peaking"; mid.frequency.value = 3200; mid.Q.value = 0.8; mid.gain.value = 2.5;
-          const high = ac.createBiquadFilter(); high.type = "highshelf"; high.frequency.value = 8500; high.gain.value = -5;
+          const high = ac.createBiquadFilter(); high.type = "highshelf"; high.frequency.value = 8500; high.gain.value = -3;
           const comp = ac.createDynamicsCompressor();
-          comp.threshold.value = -22; comp.ratio.value = 3.5; comp.attack.value = 0.01; comp.release.value = 0.2;
+          comp.threshold.value = -20; comp.ratio.value = 2.6; comp.attack.value = 0.01; comp.release.value = 0.2;
           const dry = ac.createGain(); dry.gain.value = 0.8;
-          const wet = ac.createGain(); wet.gain.value = 0.26;
+          const wet = ac.createGain(); wet.gain.value = 0.34;
           const conv = ac.createConvolver();
-          // a dark 2.6 s hall tail: noise that fades out and loses its highs over time
-          const len = Math.floor(ac.sampleRate * 2.6);
+          // a 2.2 s hall tail: decorrelated stereo noise that darkens as it decays, with a short build-up
+          const len = Math.floor(ac.sampleRate * 2.2);
           const ir = ac.createBuffer(2, len, ac.sampleRate);
           for (let ch = 0; ch < 2; ch++) {
             const d = ir.getChannelData(ch);
             let lp = 0;
             for (let i = 0; i < len; i++) {
               const x = i / len;
-              lp += ((Math.random() * 2 - 1) - lp) * (0.9 - 0.8 * x);
-              d[i] = lp * Math.pow(1 - x, 2.2) * (i < ac.sampleRate * 0.02 ? i / (ac.sampleRate * 0.02) : 1);
+              lp += ((Math.random() * 2 - 1) - lp) * (0.7 - 0.55 * x);
+              const attack = Math.min(1, i / (ac.sampleRate * 0.03));
+              d[i] = lp * Math.pow(1 - x, 2.6) * attack;
             }
           }
           conv.buffer = ir;
@@ -530,7 +553,11 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
           const subGain = ac.createGain(); subGain.gain.value = 0.9;
           pre.connect(sub); sub.connect(subGain); subGain.connect(comp);
           dry.connect(comp);
-          high.connect(conv); conv.connect(wet); wet.connect(comp);
+          // reverb send: 28 ms pre-delay keeps speech clear, band-limited so the tail is neither boomy nor hissy
+          const preDelay = ac.createDelay(0.1); preDelay.delayTime.value = 0.028;
+          const wetHp = ac.createBiquadFilter(); wetHp.type = "highpass"; wetHp.frequency.value = 220;
+          const wetLp = ac.createBiquadFilter(); wetLp.type = "lowpass"; wetLp.frequency.value = 6500;
+          high.connect(preDelay); preDelay.connect(wetHp); wetHp.connect(conv); conv.connect(wetLp); wetLp.connect(wet); wet.connect(comp);
           comp.connect(ac.destination);
           audio = { ac, wet, dry, low, mid, high };
           ac.resume().catch(() => {});
@@ -611,8 +638,8 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
             }
             if (directPanRef) directPanRef.pan.value = Math.max(-0.85, Math.min(0.85, lk.yaw * 1.1 * (1 - camBlend)));
             const w = c.wet;
-            audio.wet.gain.value = 0.26 * w; audio.dry.gain.value = 1 - 0.2 * w;
-            audio.low.gain.value = 8 * w; audio.mid.gain.value = 2.5 * w; audio.high.gain.value = -5 * w;
+            audio.wet.gain.value = 0.34 * w; audio.dry.gain.value = 1 - 0.2 * w;
+            audio.low.gain.value = 8 * w; audio.mid.gain.value = 2.5 * w; audio.high.gain.value = -3 * w;
           }
           if (!started && t + t0Shift > INTRO * 0.5) {
             started = true;
@@ -930,7 +957,34 @@ export function Cinema3D({ video, occupants }: { video: Video; occupants: Occupa
               </button>
               <button type="button" onClick={() => seekBy(10)} aria-label="۱۰ ثانیه جلو" className="rounded-full bg-bg/75 p-2 hover:text-accent"><FastForward size={16} /></button>
               <button type="button" onClick={cycleSpeed} aria-label="سرعت" className="rounded-full bg-bg/75 px-3 py-1.5 text-xs tabular-nums hover:text-accent">{speed}x</button>
-              {qLabel ? <span title="کیفیت فایل" className="rounded-full bg-bg/75 px-2.5 py-1.5 text-xs tabular-nums text-muted">{qLabel}</span> : null}
+              {video.qualities && video.qualities.length > 0 ? (
+                <div className="relative">
+                  <button type="button" onClick={() => setQOpen((o) => !o)} aria-label="کیفیت ویدیو" className="rounded-full bg-bg/75 px-2.5 py-1.5 text-xs tabular-nums hover:text-accent">
+                    {qSel === "auto" ? `خودکار${qLabel ? ` · ${qLabel}` : ""}` : qLabel || "کیفیت"} ⚙
+                  </button>
+                  {qOpen ? (
+                    <ul className="absolute bottom-full start-0 mb-2 min-w-32 overflow-hidden rounded-xl border border-white/10 bg-surface text-xs shadow-xl">
+                      {[
+                        { key: "auto", label: "خودکار", url: "" },
+                        ...[...video.qualities].sort((x, y) => labelHeight(y.label) - labelHeight(x.label)).map((q) => ({ key: q.url, label: q.label, url: q.url })),
+                        ...(video.embedUrl ? [{ key: video.embedUrl, label: "اصلی", url: video.embedUrl }] : []),
+                      ].map((o) => (
+                        <li key={o.key}>
+                          <button
+                            type="button"
+                            onClick={() => { setQSel(o.key); setQOpen(false); ctl.current.setSrc(o.key === "auto" ? autoPick(video) : o.url); }}
+                            className={`block w-full px-4 py-2 text-start hover:bg-white/5 ${qSel === o.key ? "text-accent" : ""}`}
+                          >
+                            {o.label}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </div>
+              ) : qLabel ? (
+                <span title="کیفیت فایل" className="rounded-full bg-bg/75 px-2.5 py-1.5 text-xs tabular-nums text-muted">{qLabel}</span>
+              ) : null}
               <span className="flex-1" />
               <button type="button" onClick={() => setInfoOpen(true)} aria-label="توضیحات" className="rounded-full bg-bg/75 p-2 hover:text-accent"><Info size={16} /></button>
               <button

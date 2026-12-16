@@ -4,7 +4,7 @@ import { randomBytes } from "node:crypto";
 import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import type { Prisma } from "@/app/generated/prisma/client";
+import { Prisma } from "@/app/generated/prisma/client";
 import { endSession, requireAdmin } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { docSchema, readingMinutes, safeUrl } from "@/lib/richtext";
@@ -124,6 +124,17 @@ export async function deletePost(formData: FormData) {
 
 // ---------- videos ----------
 
+const qualityListSchema = z.array(z.object({ label: z.string().trim().min(1).max(10), url: z.string().url() })).max(8);
+
+function parseQualityList(raw: string) {
+  try {
+    const r = qualityListSchema.safeParse(JSON.parse(raw));
+    return r.success && r.data.length > 0 ? r.data : Prisma.JsonNull;
+  } catch {
+    return Prisma.JsonNull;
+  }
+}
+
 const videoSchema = z.object({
   id: z.string().optional(),
   title: z.string().trim().min(1, "عنوان لازم است.").max(200),
@@ -135,6 +146,7 @@ const videoSchema = z.object({
   posterUrl: optionalUrl,
   tone: z.coerce.number().int().min(0).max(5).default(0),
   isPublished: z.string().optional(),
+  qualities: z.string().default("[]"),
 });
 
 export async function saveVideo(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -154,6 +166,7 @@ export async function saveVideo(_prev: FormState, formData: FormData): Promise<F
     posterUrl: d.posterUrl,
     tone: d.tone,
     isPublished: d.isPublished === "on",
+    qualities: parseQualityList(d.qualities),
   };
 
   try {
