@@ -1,5 +1,10 @@
 # Changelog (detailed, newest first)
 
+## Natural projector, SEO, cover upload
+- `HeroPhoto.tsx`: no weave, dust, scratch or dips any more. Lamp start = brightness climbs over ~3.4 s with a smoothed flutter that fades out (picture stays faintly readable, never below 0.14), warm tint fades, then steady with ~1 % slow drift. Grain is static.
+- SEO (phase 5 start): `metadataBase` + OpenGraph defaults and RSS link in `app/layout.tsx`, `app/robots.ts`, `app/sitemap.ts` (pages, articles, videos), `app/feed.xml/route.ts` (RSS 2.0). Base URL from `NEXT_PUBLIC_SITE_URL` or `VERCEL_PROJECT_PRODUCTION_URL`.
+- `PostForm`: cover image upload (Vercel Blob) with preview.
+
 ## Performance pass + viewfinder hero
 - Removed everything that forces expensive repaints: `backdrop-filter` (glass is now gradient + border only, header/tab bar are near-solid), aurora animation (static now), blend modes on sheen and grain, `-webkit-box-reflect` on the about portrait, hero streak animation, per-frame CSS `filter` in `HeroPhoto` (now opacity + transform + a warm overlay div only).
 - Hero redesign: bottom-aligned lower-third composition, smaller title, quiet text link instead of a second pill, `ViewfinderHud` camera overlay (corner brackets, blinking REC dot in `ember`, running 24 fps timecode, 24 FPS / 1/48 / ISO 800 readout, centre crosshair).

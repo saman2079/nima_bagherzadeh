@@ -8,7 +8,16 @@ const vazirmatn = Vazirmatn({
   display: "swap",
 });
 
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL
+  ? process.env.NEXT_PUBLIC_SITE_URL
+  : process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : "http://localhost:3000";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
+  openGraph: { type: "website", locale: "fa_IR", siteName: "نیما باقرزاده" },
+  alternates: { types: { "application/rss+xml": "/feed.xml" } },
   title: {
     default: "نیما باقرزاده | فیلم‌ساز و فیلم‌بردار",
     template: "%s | نیما باقرزاده",

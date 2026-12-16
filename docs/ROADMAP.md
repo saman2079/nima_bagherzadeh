@@ -118,3 +118,4 @@ Stage 3b (todo):
 - [x] Hall v4.3: clearer audio (direct stereo + 40% HRTF, head-turn pan), echo 0.26, tap toggles controls (touch), no 2D-curtain flash before 3D, no rolling credits (end card with replay/article/exit), info bottom sheet for description + article link.
 - [x] Visual refresh v2 (palette, aurora, glass, pointer sheen, reflections, page transitions, 3-step home guide). Next: real covers/posters via upload, admin visual polish, UX pass on remaining pages.
 - [x] Hero projector portrait (photo uploaded in admin settings); fixed hall layout broken by the page transition.
+- [x] Phase 5 start: sitemap, robots, RSS, OpenGraph defaults; cover upload in the article form. Todo: per-article OG image, JSON-LD, inline images in the editor, a11y/perf audit, domain, analytics.

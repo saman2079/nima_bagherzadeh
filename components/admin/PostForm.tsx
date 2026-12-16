@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
 import { savePost, type FormState } from "@/app/admin/actions";
+import { FileUpload } from "@/components/admin/FileUpload";
 import { RichEditor } from "@/components/admin/RichEditor";
 import { btnGhost, btnPrimary, input } from "@/components/admin/ui";
 import type { RichDoc } from "@/lib/richtext";
@@ -25,6 +26,7 @@ export function PostForm({ initial, videos }: { initial: PostFormData; videos: V
   const [state, action, pending] = useActionState<FormState, FormData>(savePost, {});
   const [body, setBody] = useState<RichDoc>(initial.body);
   const [ids, setIds] = useState<string[]>(initial.videoIds);
+  const [cover, setCover] = useState(initial.coverUrl);
 
   const byId = new Map(videos.map((v) => [v.id, v]));
   const available = videos.filter((v) => !ids.includes(v.id));
@@ -70,7 +72,12 @@ export function PostForm({ initial, videos }: { initial: PostFormData; videos: V
       <div className="grid gap-4 md:grid-cols-2">
         <label className="block space-y-1.5">
           <span className="text-sm text-muted">آدرس تصویر کاور (اختیاری)</span>
-          <input name="coverUrl" defaultValue={initial.coverUrl} dir="ltr" placeholder="https://…" className={input} />
+          <input name="coverUrl" value={cover} onChange={(e) => setCover(e.target.value)} dir="ltr" placeholder="https://…" className={input} />
+          <FileUpload accept="image/jpeg,image/png,image/webp" label="آپلود کاور" onDone={setCover} />
+          {cover ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={cover} alt="" className="mt-2 h-24 rounded-lg object-cover" />
+          ) : null}
         </label>
         <label className="block space-y-1.5">
           <span className="text-sm text-muted">تگ‌ها (با ویرگول جدا کن)</span>
