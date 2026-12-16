@@ -44,18 +44,15 @@ export function HeroPhoto({ src }: { src: string }) {
     return () => cancelAnimationFrame(raf);
   }, []);
 
-  return () => cancelAnimationFrame(raf);
-  }, []);
-
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-      <div ref={photo} className="absolute inset-0 opacity-0 will-change-[opacity,transform]">
+      <div ref={photo} className="absolute inset-x-0 top-0 h-[66%] opacity-0 will-change-[opacity,transform] md:inset-0 md:h-auto">
         {src ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={src}
             alt=""
-            className="h-full w-full object-cover object-[50%_20%] [mask-image:linear-gradient(to_bottom,black_35%,transparent_95%)] md:object-[50%_25%] md:[-webkit-mask-image:linear-gradient(to_right,transparent_5%,black_60%)] md:[mask-image:linear-gradient(to_right,transparent_5%,black_60%)]"
+            className="h-full w-full object-cover object-[50%_8%] [mask-image:linear-gradient(to_bottom,black_55%,transparent_100%)] md:object-[50%_25%] md:[-webkit-mask-image:linear-gradient(to_right,transparent_5%,black_60%)] md:[mask-image:linear-gradient(to_right,transparent_5%,black_60%)]"
           />
         ) : null}
       </div>
@@ -66,7 +63,7 @@ export function HeroPhoto({ src }: { src: string }) {
       {/* faint volumetric cone from the booth */}
       <div ref={beam} className="absolute inset-x-0 top-0 h-[75%] opacity-0 [clip-path:polygon(44%_0,56%_0,100%_100%,0_100%)]" style={{ background: "linear-gradient(180deg, rgba(210,228,255,0.16), rgba(120,190,255,0.03) 70%, transparent)" }} />
       <div className="hero-grain absolute -inset-[10%]" />
-      <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/55 to-bg/20" />
+      <div className="absolute inset-0 bg-gradient-to-t from-bg from-35% via-bg/70 via-55% to-transparent md:via-bg/55" />
     </div>
   );
 }

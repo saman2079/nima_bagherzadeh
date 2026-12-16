@@ -1,5 +1,9 @@
 # Changelog (detailed, newest first)
 
+## Build fix + hero layout with the real photo
+- Vercel build failed: a bad line deletion left a duplicated `return () => ...` block in `HeroPhoto.tsx` (parse error). Fixed.
+- Hero on phones: photo pinned to the top 66 % (mask fades into the page), text block starts at 50 svh so the face is never covered; title 2.25 rem. Desktop keeps the full-bleed portrait with a left-fading mask.
+
 ## Natural projector, SEO, cover upload
 - `HeroPhoto.tsx`: no weave, dust, scratch or dips any more. Lamp start = brightness climbs over ~3.4 s with a smoothed flutter that fades out (picture stays faintly readable, never below 0.14), warm tint fades, then steady with ~1 % slow drift. Grain is static.
 - SEO (phase 5 start): `metadataBase` + OpenGraph defaults and RSS link in `app/layout.tsx`, `app/robots.ts`, `app/sitemap.ts` (pages, articles, videos), `app/feed.xml/route.ts` (RSS 2.0). Base URL from `NEXT_PUBLIC_SITE_URL` or `VERCEL_PROJECT_PRODUCTION_URL`.

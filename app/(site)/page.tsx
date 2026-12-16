@@ -11,7 +11,7 @@ export default async function HomePage() {
 
   return (
     <main>
-      <section className="relative isolate flex min-h-[84svh] items-end overflow-hidden">
+      <section className="relative isolate flex min-h-[92svh] items-end overflow-hidden">
         <div
           className="absolute inset-0 -z-20"
           style={{
@@ -21,14 +21,14 @@ export default async function HomePage() {
         />
         <HeroPhoto src={profile.photo} />
         <ViewfinderHud />
-        <div className="mx-auto w-full max-w-6xl px-8 pb-16 pt-28 md:pb-24">
+        <div className="mx-auto w-full max-w-6xl px-8 pb-16 pt-[50svh] md:pb-24 md:pt-28">
           <Reveal>
             <p className="flex items-center gap-3 text-[11px] tracking-[0.28em] text-cyan">
               <span className="h-px w-8 bg-cyan/60" /> FILMMAKER · CINEMATOGRAPHER
             </p>
           </Reveal>
           <Reveal delay={0.1}>
-            <h1 className="mt-5 text-[2.6rem] font-bold leading-[1.25] text-text md:text-7xl md:leading-[1.2]">
+            <h1 className="mt-5 text-[2.25rem] font-bold leading-[1.3] text-text md:text-7xl md:leading-[1.2]">
               داستان‌ها رو با{" "}
               <span className="bg-gradient-to-l from-accent via-[#f3d9a8] to-accent bg-clip-text text-transparent">نور و تصویر</span>
               <br className="hidden md:block" /> تعریف می‌کنم.
