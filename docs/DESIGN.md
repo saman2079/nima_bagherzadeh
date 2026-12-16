@@ -83,3 +83,4 @@ Reference: director on a blue-lit set (electric cobalt, teal haze, near-black na
 - Perf rule: no backdrop-filter, blend modes or per-frame filters on large areas; animate only opacity/transform. Glass = gradient + hairline border.
 - Hero = camera viewfinder HUD + lower-third text over the projector portrait.
 - Hero light = directional shaft from the top-right projector booth (old cinema look), drifting dust, lit-side highlight; no centred cone, no HUD.
+- Hero: dark photo + conic-mask "lit" copy = the face is revealed only inside the projector cone (soft edges, top-right apex).

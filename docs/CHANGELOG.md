@@ -1,5 +1,8 @@
 # Changelog (detailed, newest first)
 
+## Hero v4: the cone reveals the face
+- Earlier clip-path + blur beam had hard edges (blur is clipped by clip-path) and missed the face. `HeroPhoto.tsx` rewritten: the portrait is stacked twice, a dim copy (0.22, the room in the dark) and a bright copy visible only through a soft conic mask from the top-right corner (the cone). Lamp start flutters the cone on (opacity only), so the face appears out of the dark where the light falls. Haze layer uses the same mask; dust motes are placed inside the cone. Removed the white warm overlay / hot-spot.
+
 ## Hero v3: old-cinema light shaft
 - Removed the centred cone and the viewfinder HUD (`ViewfinderHud.tsx` deleted): too heavy and cluttered.
 - `HeroPhoto.tsx`: a soft, slightly hazy shaft from the projector booth at the top right (clip-path + one static blur, only opacity animated by the lamp-start loop), a gentle highlight on the lit side of the face, 14 dust motes drifting inside the shaft (`.mote`, transform/opacity only), darker far side (left) for directional lighting.
