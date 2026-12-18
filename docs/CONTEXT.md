@@ -128,3 +128,4 @@ Model `Presence` (videoId, visitorId, seat, color, lastSeen), unique on (videoId
 - Look and feel: blue-hour film palette (tokens in `app/globals.css`), glass/sheen/reflection utilities, `PointerLight`, `(site)/template.tsx` page transition. See `docs/DESIGN.md` and `docs/CHANGELOG.md`.
 - `Setting` key `profile` now holds `{ bio, instagram, photo }`; `photo` feeds `HeroPhoto` on the home page.
 - `Video.qualities` (JSON) holds extra renditions; Cinema3D offers Auto/each/Original. Transcoding is manual (upload several encodes).
+- Settings keys: `profile` {bio}, `contact`, `hero`, `content`, `cinematic` (see `lib/site-settings.ts`). Everything editable lives in /admin/settings.

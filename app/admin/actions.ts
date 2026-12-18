@@ -195,24 +195,104 @@ export async function deleteVideo(formData: FormData) {
 
 // ---------- settings ----------
 
-const profileSchema = z.object({
-  bio: z.string().trim().max(5000).default(""),
-  instagram: optionalUrl,
-  photo: optionalUrl,
-});
+const profileSchema = z.object({ bio: z.string().trim().max(5000).default("") });
+
+async function mergeSetting(key: string, patch: Record<string, unknown>) {
+  const row = await getDb().setting.findUnique({ where: { key } });
+  const value = { ...((row?.value ?? {}) as Record<string, unknown>), ...patch } as Prisma.InputJsonValue;
+  await getDb().setting.upsert({ where: { key }, create: { key, value }, update: { value } });
+  updateTag("settings");
+}
 
 export async function saveProfile(_prev: FormState, formData: FormData): Promise<FormState> {
   await requireAdmin();
   const parsed = profileSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: firstError(parsed.error) };
+  await mergeSetting("profile", { bio: parsed.data.bio });
+  return { ok: true };
+}
 
-  const value = { bio: parsed.data.bio, instagram: parsed.data.instagram ?? "", photo: parsed.data.photo ?? "" };
-  await getDb().setting.upsert({
-    where: { key: "profile" },
-    create: { key: "profile", value },
-    update: { value },
+const contactSchema = z.object({
+  instagram: optionalUrl,
+  telegram: optionalUrl,
+  youtube: optionalUrl,
+  whatsapp: optionalUrl,
+  aparat: optionalUrl,
+  phone: z.string().trim().max(30).regex(/^[0-9+\-\s()۰-۹]*$/, "شماره تماس معتبر نیست."),
+  email: z.string().trim().max(120).refine((v) => v === "" || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v), "ایمیل معتبر نیست."),
+});
+
+export async function saveContact(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireAdmin();
+  const parsed = contactSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: firstError(parsed.error) };
+  const d = parsed.data;
+  await mergeSetting("contact", {
+    instagram: d.instagram ?? "",
+    telegram: d.telegram ?? "",
+    youtube: d.youtube ?? "",
+    whatsapp: d.whatsapp ?? "",
+    aparat: d.aparat ?? "",
+    phone: d.phone,
+    email: d.email,
   });
-  updateTag("settings");
+  return { ok: true };
+}
+
+const heroSchema = z.object({
+  photo: optionalUrl,
+  focusX: z.coerce.number().min(0).max(100),
+  focusY: z.coerce.number().min(0).max(100),
+  zoom: z.coerce.number().min(1).max(2.5),
+  lightX: z.coerce.number().min(0).max(100),
+  lightY: z.coerce.number().min(0).max(100),
+  spread: z.coerce.number().min(30).max(120),
+  side: z.enum(["right", "left"]),
+});
+
+export async function saveHero(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireAdmin();
+  const parsed = heroSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: firstError(parsed.error) };
+  await mergeSetting("hero", { ...parsed.data, photo: parsed.data.photo ?? "" });
+  return { ok: true };
+}
+
+const t = (max: number) => z.string().trim().max(max);
+const contentSchema = z.object({
+  brandName: t(60).min(1, "نام برند لازم است."),
+  heroEyebrow: t(60),
+  heroBefore: t(80),
+  heroHighlight: t(60),
+  heroAfter: t(80),
+  heroSubtitle: t(300),
+  ctaPrimary: t(40),
+  ctaSecondary: t(40),
+  showSteps: z.string().optional(),
+  step0t: t(60), step0d: t(160),
+  step1t: t(60), step1d: t(160),
+  step2t: t(60), step2d: t(160),
+  featuredTitle: t(60),
+  articlesTitle: t(60),
+  aboutTitle: t(60),
+  aboutFallback: t(3000),
+  footerStart: t(80),
+  footerEnd: t(80),
+});
+
+export async function saveContent(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireAdmin();
+  const parsed = contentSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: firstError(parsed.error) };
+  const d = parsed.data;
+  await mergeSetting("content", {
+    brandName: d.brandName, heroEyebrow: d.heroEyebrow, heroBefore: d.heroBefore, heroHighlight: d.heroHighlight,
+    heroAfter: d.heroAfter, heroSubtitle: d.heroSubtitle, ctaPrimary: d.ctaPrimary, ctaSecondary: d.ctaSecondary,
+    showSteps: d.showSteps === "on",
+    steps: [{ title: d.step0t, text: d.step0d }, { title: d.step1t, text: d.step1d }, { title: d.step2t, text: d.step2d }],
+    featuredTitle: d.featuredTitle, articlesTitle: d.articlesTitle, aboutTitle: d.aboutTitle, aboutFallback: d.aboutFallback,
+    footerStart: d.footerStart, footerEnd: d.footerEnd,
+  });
   return { ok: true };
 }
 

@@ -12,7 +12,7 @@ const links = [
   { href: "/about", label: "درباره", icon: User },
 ];
 
-export function Header() {
+export function Header({ brandName }: { brandName: string }) {
   const pathname = usePathname();
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
   // the cinema hall is full-screen: no navigation chrome there
@@ -26,7 +26,7 @@ export function Header() {
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
           <Link href="/" className="flex items-center gap-2 font-bold tracking-wide text-text">
             <span className="size-2 rounded-full bg-cyan shadow-[0_0_12px_3px_rgba(92,200,255,0.7)]" />
-            نیما باقرزاده
+            {brandName}
           </Link>
           <nav className="hidden gap-8 md:flex" aria-label="منوی اصلی">
             {links.map((l) => (
