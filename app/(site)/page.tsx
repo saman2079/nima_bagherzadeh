@@ -27,7 +27,7 @@ export default async function HomePage() {
             </p>
           </Reveal>
           <Reveal delay={0.1}>
-            <h1 className="mt-5 text-[2.25rem] font-bold leading-[1.3] text-text md:text-7xl md:leading-[1.2]">
+            <h1 className="mt-5 text-[2.25rem] font-extrabold leading-[1.3] text-text md:text-7xl md:leading-[1.2]">
               {c.heroBefore}{" "}
               <span className="bg-gradient-to-l from-accent via-[#f3d9a8] to-accent bg-clip-text text-transparent">{c.heroHighlight}</span>
               <br className="hidden md:block" /> {c.heroAfter}

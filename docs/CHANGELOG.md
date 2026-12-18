@@ -1,5 +1,8 @@
 # Changelog (detailed, newest first)
 
+## Typeface: TRY Vesterbro
+- Owner supplied `TRYVesterbro` (Light 300, Regular 400, Medium 500, Bold 700, ExtraBold 800, Poster 900). Checked with fontTools: it covers Latin and Persian letters and Persian digits (only ZWNJ has no glyph, the browser still handles it). Files live in `app/fonts/`, loaded with `next/font/local` in `app/layout.tsx` as `--font-vesterbro`; it is the first family in `body` and `--font-sans`, Vazirmatn stays as the per-glyph fallback. Hero title uses ExtraBold (`font-extrabold`); `font-black` gives Poster.
+
 ## Editable site: socials, texts, hero photo + light placement
 - New settings (all in the `Setting` table, no migration): `contact` (instagram, telegram, youtube, aparat, whatsapp, phone, email), `hero` (photo, focusX/Y, zoom, lightX/Y, spread, side), `content` (all fixed texts). `lib/site-settings.ts` holds types, defaults, pure parsers, cached getters (`getContact/getHero/getContent`, tag `settings`) and an uncached admin read. `profile` keeps `bio` only; old `instagram`/`photo` keys still work as fallbacks.
 - Admin (`/admin/settings`, `components/admin/SiteSettingsForms.tsx`, actions `saveContent/saveHero/saveContact`, `saveProfile` now merges only `bio`): sections for site texts, hero photo, socials/contact, about text, cinematic background. Hero editor: upload, phone/desktop preview, click the face to aim the light cone, sliders for photo position, zoom and cone width, choose the top corner the light comes from.
