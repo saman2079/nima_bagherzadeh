@@ -1,5 +1,9 @@
 # Changelog (detailed, newest first)
 
+## Fix: hero photo invisible on desktop/tablet
+- Cause: `PortraitStage` root always has `relative`, and `HeroPhoto` passed `absolute` + sizing classes into it; Tailwind's `relative` wins over `absolute`, so on `md+` (`md:h-auto`) the box collapsed to height 0 (all its children are absolute). Phones worked only because `h-[66%]` gave it a height.
+- `HeroPhoto.tsx` now places the stage with its own absolutely positioned wrapper (carrying the masks and sizes) and renders `<PortraitStage className="h-full w-full" />` inside. Rule: never pass positioning classes to `PortraitStage`.
+
 ## Typeface: TRY Vesterbro
 - Owner supplied `TRYVesterbro` (Light 300, Regular 400, Medium 500, Bold 700, ExtraBold 800, Poster 900). Checked with fontTools: it covers Latin and Persian letters and Persian digits (only ZWNJ has no glyph, the browser still handles it). Files live in `app/fonts/`, loaded with `next/font/local` in `app/layout.tsx` as `--font-vesterbro`; it is the first family in `body` and `--font-sans`, Vazirmatn stays as the per-glyph fallback. Hero title uses ExtraBold (`font-extrabold`); `font-black` gives Poster.
 
