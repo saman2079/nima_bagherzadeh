@@ -1,5 +1,9 @@
 # Changelog (detailed, newest first)
 
+## Hosting migration, stage 0 (plan + data contract)
+- New `docs/HOSTING.md`: staged plan to move to the client's DirectAdmin host (no Node.js) while the Vercel app stays live.
+- New `app/api/public/content/route.ts`: public read-only JSON of published posts, videos and site settings (`version: 1`), using the existing cached getters. Additive; nothing else changes.
+
 ## Fix: hero photo invisible on desktop/tablet
 - Cause: `PortraitStage` root always has `relative`, and `HeroPhoto` passed `absolute` + sizing classes into it; Tailwind's `relative` wins over `absolute`, so on `md+` (`md:h-auto`) the box collapsed to height 0 (all its children are absolute). Phones worked only because `h-[66%]` gave it a height.
 - `HeroPhoto.tsx` now places the stage with its own absolutely positioned wrapper (carrying the masks and sizes) and renders `<PortraitStage className="h-full w-full" />` inside. Rule: never pass positioning classes to `PortraitStage`.

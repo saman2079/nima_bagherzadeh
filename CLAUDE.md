@@ -8,6 +8,7 @@ Full context lives in `docs/`:
 - `docs/ROADMAP.md` — phases and current status
 - `docs/DESIGN.md` — palette, typography, motion rules
 - `docs/CHANGELOG.md` — detailed, file-by-file change log (update with every change)
+- `docs/HOSTING.md` — staged move to the client's shared hosting (current app stays live meanwhile)
 
 ## Working rules (owner's instructions, follow strictly)
 

@@ -121,3 +121,7 @@ Stage 3b (todo):
 - [x] Phase 5 start: sitemap, robots, RSS, OpenGraph defaults; cover upload in the article form. Todo: per-article OG image, JSON-LD, inline images in the editor, a11y/perf audit, domain, analytics.
 - [x] Quality switching (multi-rendition) + cleaner, slightly roomier cinema reverb. Todo: server-side transcoding/HLS.
 - [x] Admin: socials/contact, editable site texts, hero photo framing + light aiming. Todo: per-page SEO texts, editable article/work page intros.
+
+## Move to the client's host
+
+- [~] Staged plan in `docs/HOSTING.md`. Stage 0 (data contract) done.
