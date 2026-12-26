@@ -122,6 +122,6 @@ Stage 3b (todo):
 - [x] Quality switching (multi-rendition) + cleaner, slightly roomier cinema reverb. Todo: server-side transcoding/HLS.
 - [x] Admin: socials/contact, editable site texts, hero photo framing + light aiming. Todo: per-page SEO texts, editable article/work page intros.
 
-## Move to the client's host
+## Host edition (separate repo)
 
-- [~] Staged plan in `docs/HOSTING.md`. Stage 0 (data contract) done.
+- [~] PHP + MySQL project `nima_bagherzadeh_host`; stages and handoff in `docs/HOSTING.md`. Stage 0 done.

@@ -1,5 +1,8 @@
 # Changelog (detailed, newest first)
 
+## Host edition becomes a separate project (docs only)
+- `docs/HOSTING.md` rewritten as the handoff: separate PHP + MySQL repo `nima_bagherzadeh_host`, host limits, what to port and from where, stages, risks. This Next.js app stays on Vercel.
+
 ## Hosting migration, stage 0 (plan + data contract)
 - New `docs/HOSTING.md`: staged plan to move to the client's DirectAdmin host (no Node.js) while the Vercel app stays live.
 - New `app/api/public/content/route.ts`: public read-only JSON of published posts, videos and site settings (`version: 1`), using the existing cached getters. Additive; nothing else changes.

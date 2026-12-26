@@ -65,7 +65,7 @@ prisma.config.ts        Prisma CLI config (schema path, migrations, seed)
 
 ## Hosting and rendering notes
 
-- The client's own host (DirectAdmin, no Node.js) is the future home; staged plan in `docs/HOSTING.md`. `GET /api/public/content` is the data contract between the current app and the host version: keep it in step with the models.
+- The client's own host (DirectAdmin, no Node.js) gets a separate PHP + MySQL edition in its own repo (`nima_bagherzadeh_host`); this app stays on Vercel. Handoff in `docs/HOSTING.md`. `GET /api/public/content` is the data contract between the current app and the host version: keep it in step with the models.
 
 - Vercel project `nima-bagherzadeh`, auto-deploys `master`. Env vars come from the Vercel Prisma Postgres integration: `DATABASE_URL`, `DATABASE_URL_POOLED`, `POSTGRES_URL`, `PRISMA_DATABASE_URL`.
 - Next.js config has `cacheComponents: true` and `partialPrefetching: true`. Server Components must not read unstable values (`new Date()`, `Date.now()`, `Math.random()`) while prerendering. The footer therefore has no year.

@@ -8,7 +8,7 @@ Full context lives in `docs/`:
 - `docs/ROADMAP.md` — phases and current status
 - `docs/DESIGN.md` — palette, typography, motion rules
 - `docs/CHANGELOG.md` — detailed, file-by-file change log (update with every change)
-- `docs/HOSTING.md` — staged move to the client's shared hosting (current app stays live meanwhile)
+- `docs/HOSTING.md` — handoff for the separate PHP host edition (its own repo); this repo stays the Next.js version
 
 ## Working rules (owner's instructions, follow strictly)
 
